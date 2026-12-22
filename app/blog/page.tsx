@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SITE_URL, sortedPosts } from '@/lib/blog/utils';
+import { TypebotChat } from './_components/article-chat';
 import { BlogExplorer } from './_components/blog-explorer';
 
 const DESCRIPTION =
@@ -48,6 +49,8 @@ export default function BlogIndexPage() {
       <div className="mt-10">
         <BlogExplorer posts={sortedPosts()} />
       </div>
+
+      <TypebotChat />
     </div>
   );
 }

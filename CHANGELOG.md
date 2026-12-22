@@ -6,7 +6,7 @@ Datas em fuso de São Paulo.
 ## 2026-12-22
 
 ### Artigos do blog: chat, compartilhamento e Instagram
-- Chat flutuante (`article-chat.tsx`): Typebot nos artigos da Dra. Luiza Laia;
+- Chat flutuante (`article-chat.tsx`): Typebot na pagina inicial do blog e nos artigos da Dra. Luiza Laia;
   WhatsApp com o titulo do artigo nos da Dra. Luiza Correa, porque o bot atual se
   apresenta como especializado em causas trabalhistas.
 - Compartilhar no WhatsApp, Facebook, LinkedIn, X e copiar link, no topo e no fim
