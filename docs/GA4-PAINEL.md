@@ -1,23 +1,24 @@
 # Métricas do Google Analytics na aba Blog
 
-O painel lê o GA4 com uma **conta de serviço**: um "usuário robô" do Google, só de leitura.
+O painel lê o GA4 com uma autorização **só de leitura** da sua conta Google. Não usa chave de conta de serviço:
+o Google bloqueia essas chaves por segurança, e não é preciso desativar o bloqueio.
 
-1. Em [console.cloud.google.com](https://console.cloud.google.com), abra ou crie um projeto. Na busca do topo, procure
-   **Google Analytics Data API** e clique em **Ativar**.
-2. Na busca, abra **Contas de serviço** → **Criar conta de serviço**. Nome: `painel-blog`. Não precisa dar papel nenhum.
-3. Clique na conta criada → **Chaves** → **Adicionar chave** → **Criar nova chave** → **JSON**. O arquivo é baixado.
-   **Ele funciona como senha:** não envie por chat nem coloque na pasta do projeto.
-4. No Google Analytics → **Administrador** → **Gerenciamento de acesso à propriedade** → **+** → **Adicionar usuários**.
-   Cole o e-mail da conta de serviço (termina em `gserviceaccount.com`) e escolha **Leitor**.
-5. Em **Administrador → Detalhes da propriedade**, copie o **ID da propriedade** (só números; não é o `G-...`).
-   É a propriedade do `G-NEYYG9QZWX`.
-6. Na pasta do projeto, rode (trocando o número e o caminho):
+1. Abra a [API do Analytics](https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com?project=598458289387)
+   e clique em **Ativar**. Se já aparecer "Gerenciar", está ativada.
+2. No Google Analytics → **Administrador → Detalhes da propriedade**, copie o **ID da propriedade** (só números;
+   não é o `G-...`). É a propriedade do `G-NEYYG9QZWX`.
+3. Na pasta do projeto, rode, trocando o número:
 
    ```
-   node scripts/ga4-configurar.mjs 123456789 "C:\Users\...\Downloads\chave.json"
+   node scripts/ga4-configurar.mjs 123456789
    ```
 
-7. Copie `GA4_PROPERTY_ID` e `GA4_CREDENTIALS` do `.env.local` para a Vercel (**Settings → Environment Variables**,
-   Production; marque a segunda como Sensitive) e faça um novo deploy. Depois, apague o `.json`.
+   O navegador abre: entre com a conta que acessa o Analytics e clique em **Permitir**.
+4. Copie `GA4_PROPERTY_ID` e `GA4_REFRESH_TOKEN` do `.env.local` para a Vercel (**Settings → Environment
+   Variables**, Production; marque a segunda como Sensitive) e faça um novo deploy.
+
+`GA4_REFRESH_TOKEN` funciona como senha: não envie por chat. Para cancelar o acesso, remova o app em
+[myaccount.google.com/permissions](https://myaccount.google.com/permissions) (o Google Ads usa o mesmo app e também
+pararia).
 
 Os números ficam guardados por 10 minutos no servidor. O GA4 pode levar de 24 a 48 horas para fechar os dados de um dia.

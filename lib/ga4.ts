@@ -1,10 +1,9 @@
 /**
  * Metricas do blog no Google Analytics 4 (Data API). So no servidor, so leitura.
- * Usa uma conta de servico com acesso de Leitor na propriedade; o acesso do Google
- * Ads nao serve, porque foi autorizado apenas para anuncios.
+ * Usa o mesmo cliente OAuth do Google Ads, com uma autorizacao propria e so de leitura
+ * (GA4_REFRESH_TOKEN): a do Ads foi dada apenas para anuncios.
  * Configuracao em docs/GA4-PAINEL.md.
  */
-import { createSign } from 'node:crypto';
 import { resolveAdsRange, type DateRange, type PeriodId } from '@/app/dashboard/lead-utils';
 import { POSTS } from '@/lib/blog/posts';
 import { panelCache } from '@/lib/panel-cache';
@@ -33,41 +32,30 @@ let token: { value: string; expiresAt: number } | null = null;
 
 function readConfig() {
   const propertyId = process.env.GA4_PROPERTY_ID?.trim();
-  const encoded = process.env.GA4_CREDENTIALS?.trim();
-  if (!propertyId || !encoded) throw new Ga4ConfigError('GA4_PROPERTY_ID ou GA4_CREDENTIALS ausente.');
-  try {
-    // JSON da conta de servico em base64: cabe numa linha so, sem quebrar na Vercel.
-    const json = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
-    if (!json.client_email || !json.private_key) throw new Error();
-    return { propertyId, email: json.client_email as string, privateKey: json.private_key as string };
-  } catch {
-    throw new Ga4ConfigError('GA4_CREDENTIALS invalida.');
+  const refreshToken = process.env.GA4_REFRESH_TOKEN?.trim();
+  const clientId = process.env.GOOGLE_ADS_CLIENT_ID?.trim();
+  const clientSecret = process.env.GOOGLE_ADS_CLIENT_SECRET?.trim();
+  if (!propertyId || !refreshToken || !clientId || !clientSecret) {
+    throw new Ga4ConfigError('GA4_PROPERTY_ID ou GA4_REFRESH_TOKEN ausente.');
   }
+  return { propertyId, refreshToken, clientId, clientSecret };
 }
 
-async function accessToken(email: string, privateKey: string): Promise<string> {
+async function accessToken({ refreshToken, clientId, clientSecret }: ReturnType<typeof readConfig>): Promise<string> {
   if (token && token.expiresAt > Date.now() + 60_000) return token.value;
-  const now = Math.floor(Date.now() / 1000);
-  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const unsigned = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({
-    iss: email,
-    scope: 'https://www.googleapis.com/auth/analytics.readonly',
-    aud: 'https://oauth2.googleapis.com/token',
-    iat: now,
-    exp: now + 3600,
-  })}`;
-  const signature = createSign('RSA-SHA256').update(unsigned).sign(privateKey, 'base64url');
   const res = await fetch(process.env.GA4_TOKEN_URL ?? 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: `${unsigned}.${signature}`,
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: clientId,
+      client_secret: clientSecret,
     }),
     cache: 'no-store',
     signal: AbortSignal.timeout(8000),
   });
   const json = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error?: string };
-  if (!res.ok || !json.access_token) throw new Error(`Google recusou a conta de servico: ${json.error ?? res.status}`);
+  if (!res.ok || !json.access_token) throw new Error(`Google recusou o acesso ao Analytics: ${json.error ?? res.status}`);
   token = { value: json.access_token, expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000 };
   return token.value;
 }
@@ -104,7 +92,7 @@ export function fetchBlogAnalytics(period: PeriodId, custom?: DateRange): Promis
 }
 
 const loadBlogAnalytics = panelCache('ga4-blog', CACHE_SECONDS, async ({ since, until }: DateRange): Promise<BlogAnalytics> => {
-  const { propertyId, email, privateKey } = readConfig();
+  const cfg = readConfig();
 
   const dateRanges = [{ startDate: since, endDate: until }];
   // So o blog publico: fora o painel e as demais paginas do site.
@@ -119,10 +107,10 @@ const loadBlogAnalytics = panelCache('ga4-blog', CACHE_SECONDS, async ({ since, 
   const top = (metricName: string, limit: number) => ({ orderBys: [{ metric: { metricName }, desc: true }], limit });
   const interactions = ['contato_whatsapp', 'generate_lead', 'share', 'clique_instagram'];
 
-  const bearer = await accessToken(email, privateKey);
+  const bearer = await accessToken(cfg);
   const run = async (requests: object[]): Promise<Row[][]> => {
     const base = process.env.GA4_API_URL ?? 'https://analyticsdata.googleapis.com';
-    const res = await fetch(`${base}/v1beta/properties/${propertyId}:batchRunReports`, {
+    const res = await fetch(`${base}/v1beta/properties/${cfg.propertyId}:batchRunReports`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ requests }),

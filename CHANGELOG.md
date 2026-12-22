@@ -26,7 +26,7 @@ Datas em fuso de São Paulo.
 - Blog abre dentro do painel, com o mesmo topo e o mesmo Atualizar; `/dashboard/blog` (link do
   Telegram) abre o painel ja nessa aba.
 - Aba Blog com metricas do GA4 (leitores, visualizacoes, leitura, origem, cidade, WhatsApp, leads) e
-  o mesmo filtro de datas. Liga com `GA4_PROPERTY_ID` e `GA4_CREDENTIALS` (`docs/GA4-PAINEL.md`).
+  o mesmo filtro de datas. Liga com `GA4_PROPERTY_ID` e `GA4_REFRESH_TOKEN` (`docs/GA4-PAINEL.md`).
 - Metricas do painel no cache do Next.js (`lib/panel-cache.ts`): 3 min nos anuncios, 10 min no GA4.
   O botao Atualizar agora ignora o cache, e o painel aberto avisa quando sai uma versao nova.
 - Saldo do Google Ads tambem no Telegram: amarelo abaixo de R$ 200, vermelho abaixo de R$ 100, na
