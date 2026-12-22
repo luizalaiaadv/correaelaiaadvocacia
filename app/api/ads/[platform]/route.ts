@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { fetchMetaAds, MetaConfigError } from '@/lib/meta-ads';
 import { fetchGoogleAds, GoogleConfigError } from '@/lib/google-ads';
+import { refreshPanelIfAsked } from '@/lib/panel-cache';
 import { isDateKey, type DateRange, type PeriodId } from '@/app/dashboard/lead-utils';
-
-export const dynamic = 'force-dynamic';
 
 const PERIODS: PeriodId[] = ['today', 'yesterday', '7d', '14d', '30d', 'all'];
 
@@ -33,6 +32,7 @@ export async function GET(
   const range: DateRange | undefined =
     isDateKey(since) && isDateKey(until) ? { since, until } : undefined;
 
+  refreshPanelIfAsked(url.searchParams);
   try {
     if (platform === 'meta') {
       const data = await fetchMetaAds(period, { campaignId, range, resultAction, followers });

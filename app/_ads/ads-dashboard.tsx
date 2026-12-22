@@ -1,13 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   BadgeInfo,
   Bot,
-  CalendarRange,
   Chrome,
   CircleAlert,
   CircleDollarSign,
@@ -33,13 +31,14 @@ import imgLogo from '@/public/logofooter.webp';
 import type { AdsResponse } from '@/lib/meta-ads';
 import { cn } from '@/lib/utils';
 import { APP_BUILD_LABEL, APP_BUILT_AT } from '@/lib/app-version';
-import { PERIODS, dayKey, rangeLabel, type DateRange, type PeriodId } from '../dashboard/lead-utils';
+import { PERIODS, rangeLabel, type DateRange, type PeriodId } from '../dashboard/lead-utils';
 import { useClientNow } from '../dashboard/use-client-now';
-import { useScrollFade } from '../dashboard/use-scroll-fade';
 import { useSessionKeepAlive } from '../dashboard/use-session-keepalive';
 import LeadsPanel from '../dashboard/leads-panel';
-import { TABS, tabClass, type PlatformAccent, type TabConfig, type TabId } from './config';
+import { TABS, type TabConfig, type TabId } from './config';
 import BalanceAlert from './balance-alert';
+import BlogPanel from './blog-panel';
+import { DailyChart, METRIC_ACCENTS, Panel, PeriodFilter, StatCard, type Kpi } from './panel-ui';
 import {
   adsPeriodRangeLabel,
   formatBRL,
@@ -49,7 +48,6 @@ import {
   formatInt,
   formatPercent,
   formatSeconds,
-  formatShortDate,
   ratio,
 } from './ads-utils';
 
@@ -77,17 +75,28 @@ const TAB_ITEMS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: 'google', label: 'Google', icon: Chrome },
   ...(SHOW_ESTAGIO_TAB ? [{ id: 'meta-estagio' as const, label: 'Meta Estágio', icon: MessageCircle }] : []),
   ...(SHOW_TYPEBOT_TAB ? [{ id: 'typebot' as const, label: 'Typebot', icon: Bot }] : []),
+  { id: 'blog', label: 'Blog', icon: Newspaper },
 ];
 
-export default function AdsDashboard() {
+/** Topo das abas que nao sao painel de anuncio. */
+const OTHER_HEADERS = {
+  typebot: { eyebrow: 'Dashboard em tempo real', title: 'Leads do Typebot', badge: 'Typebot' },
+  blog: { eyebrow: 'Participação dos leitores', title: 'Blog', badge: 'Comentários' },
+};
+
+export default function AdsDashboard({ initialTab = TAB_ITEMS[0].id }: { initialTab?: TabId }) {
   const router = useRouter();
   // Desliza a sessao em atividade real; sem interacao por 30 min = deslogado.
   useSessionKeepAlive();
   // Aba escolhida dentro da propria pagina (a primeira visivel abre por padrao).
-  const [tab, setTab] = useState<TabId>(TAB_ITEMS[0].id);
+  const [tab, setTab] = useState<TabId>(initialTab);
   const isTypebot = tab === 'typebot';
-  // Typebot e a lista de leads (LeadsPanel); Meta/Google sao painel de ads (TABS).
-  const config = isTypebot ? null : TABS[tab];
+  // Typebot (LeadsPanel) e Blog (BlogPanel) tem corpo proprio; as demais sao ads (TABS).
+  const config = tab === 'typebot' || tab === 'blog' ? null : TABS[tab];
+  const header =
+    tab === 'typebot' || tab === 'blog'
+      ? OTHER_HEADERS[tab]
+      : { eyebrow: 'Trafego pago', title: TABS[tab].label, badge: TABS[tab].short };
   // Para as abas de ads, "Atualizar" mora no header (ao lado de Sair); o nonce
   // sinaliza o corpo a recarregar e o corpo devolve o carregamento para o icone
   // girar. A aba Typebot tem os proprios controles dentro do LeadsPanel.
@@ -120,26 +129,24 @@ export default function AdsDashboard() {
               />
               <div className="border-l border-white/15 pl-4">
                 <p className="text-[11px] font-medium tracking-[0.2em] text-secondary uppercase">
-                  {isTypebot ? 'Dashboard em tempo real' : 'Trafego pago'}
+                  {header.eyebrow}
                 </p>
                 <h1 className="mt-0.5 flex items-center gap-2 font-display text-2xl text-accent sm:text-3xl">
-                  {isTypebot ? 'Leads do Typebot' : config!.label}
+                  {header.title}
                   <span
                     className={cn(
                       'rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase',
-                      isTypebot
-                        ? 'border-secondary/40 bg-secondary/25 text-[#e8b39a]'
-                        : config!.accent.badge,
+                      config ? config.accent.badge : 'border-secondary/40 bg-secondary/25 text-[#e8b39a]',
                     )}
                   >
-                    {isTypebot ? 'Typebot' : config!.short}
+                    {header.badge}
                   </span>
                 </h1>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              {/* Atualizar so nas abas de ads; na Typebot o LeadsPanel tem o seu. */}
+              {/* Na Typebot o LeadsPanel tem o proprio Atualizar. */}
               {!isTypebot && (
                 <button
                   type="button"
@@ -162,36 +169,34 @@ export default function AdsDashboard() {
             </div>
           </div>
 
-          {/* Seletor de aba (Meta, Estágio e Typebot entram via flag). Blog e outra
-              pagina, por isso e link e fica fora do tablist. */}
-          <div className="glass-panel flex gap-1 rounded-xl p-1">
-            <div role="tablist" aria-label="Painel" className="flex flex-1 gap-1 sm:flex-none">
-              {TAB_ITEMS.map(({ id, label, icon: Icon }) => (
+          {/* Seletor de aba (Meta, Estágio e Typebot entram via flag). */}
+          <div role="tablist" aria-label="Painel" className="glass-panel flex gap-1 rounded-xl p-1">
+            {TAB_ITEMS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={tabClass(tab === id)}
+                className={cn(
+                  'flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition sm:flex-none',
+                  tab === id ? 'bg-accent text-[#0f1020]' : 'text-white/55 hover:text-white',
+                )}
               >
                 <Icon className="size-4" aria-hidden />
                 {label}
               </button>
             ))}
-            </div>
-            <Link href="/dashboard/blog" className={tabClass(false)}>
-              <Newspaper className="size-4" aria-hidden />
-              Blog
-            </Link>
           </div>
         </header>
 
-        {isTypebot ? (
+        {tab === 'blog' ? (
+          <BlogPanel reloadNonce={reloadNonce} onLoadingChange={handleLoadingChange} />
+        ) : !config ? (
           <LeadsPanel />
         ) : (
           <AdsPlatformBody
             key={tab}
-            tab={config!}
+            tab={config}
             reloadNonce={reloadNonce}
             onLoadingChange={handleLoadingChange}
           />
@@ -224,13 +229,14 @@ function AdsPlatformBody({
   // Intervalo personalizado (date picker). Quando preenchido, manda as datas e
   // ignora o preset — igual aos gerenciadores de anuncio.
   const [custom, setCustom] = useState<DateRange | null>(null);
-  const [showPicker, setShowPicker] = useState(false);
   const [data, setData] = useState<AdsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const periodScroller = useScrollFade<HTMLDivElement>();
 
-  const load = useCallback(async () => {
+  // So o clique em Atualizar pede dados novos; trocar de periodo usa o cache.
+  const lastNonce = useRef(reloadNonce);
+
+  const load = useCallback(async (fresh: boolean) => {
     setIsLoading(true);
     try {
       const qs = new URLSearchParams({ period });
@@ -242,6 +248,7 @@ function AdsPlatformBody({
       if (tab.resultAction) qs.set('resultAction', tab.resultAction);
       // Seguidores so fazem sentido na campanha de trafego para o perfil.
       if (tab.kind !== 'traffic') qs.set('followers', '0');
+      if (fresh) qs.set('fresh', '1');
       const response = await fetch(`/api/ads/${tab.apiPlatform}?${qs.toString()}`, {
         cache: 'no-store',
       });
@@ -264,7 +271,9 @@ function AdsPlatformBody({
   }, [tab, period, custom, router]);
 
   useEffect(() => {
-    void load();
+    const fresh = lastNonce.current !== reloadNonce;
+    lastNonce.current = reloadNonce;
+    void load(fresh);
   }, [load, reloadNonce]);
 
   // Reporta o carregamento ao header (icone de Atualizar gira enquanto busca).
@@ -527,80 +536,7 @@ function AdsPlatformBody({
 
   return (
     <>
-      <div className="mb-5">
-        <div className="glass-panel rounded-xl p-1">
-          <div
-            ref={periodScroller}
-            role="tablist"
-            aria-label="Filtro de periodo"
-            className="scroll-fade-x no-scrollbar flex gap-1 overflow-x-auto"
-          >
-            {PERIODS.map((item) => (
-              <button
-                key={item.id}
-                role="tab"
-                aria-selected={!custom && period === item.id}
-                onClick={() => {
-                  setCustom(null);
-                  setShowPicker(false);
-                  setPeriod(item.id);
-                }}
-                className={cn(
-                  'shrink-0 rounded-lg px-4 py-2 text-center transition',
-                  !custom && period === item.id
-                    ? 'bg-accent text-[#0f1020]'
-                    : 'text-white/55 hover:text-white',
-                )}
-              >
-                <span className="block text-xs font-semibold tracking-wide uppercase">
-                  {item.label}
-                </span>
-                <span className="block text-[10px] opacity-70">
-                  {/* Espaco fixo ate o relogio do cliente chegar: evita pulo de layout. */}
-                  {now === null ? ' ' : adsPeriodRangeLabel(item.id, now)}
-                </span>
-              </button>
-            ))}
-
-            {/* Intervalo personalizado, como nos gerenciadores de anuncio. */}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={Boolean(custom)}
-              onClick={() => setShowPicker((open) => !open)}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-center transition',
-                custom ? 'bg-accent text-[#0f1020]' : 'text-white/55 hover:text-white',
-              )}
-            >
-              <CalendarRange className="size-3.5" aria-hidden />
-              <span>
-                <span className="block text-xs font-semibold tracking-wide uppercase">
-                  Personalizado
-                </span>
-                <span className="block text-[10px] opacity-70">
-                  {custom ? rangeLabel(custom) : 'escolher datas'}
-                </span>
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {showPicker && (
-          <DateRangePicker
-            value={custom}
-            maxDate={dayKey(new Date(now ?? Date.now()))}
-            onApply={(next) => {
-              setCustom(next);
-              setShowPicker(false);
-            }}
-            onClear={() => {
-              setCustom(null);
-              setShowPicker(false);
-            }}
-          />
-        )}
-      </div>
+      <PeriodFilter period={period} custom={custom} now={now} onPeriod={setPeriod} onCustom={setCustom} />
 
       {error && (
         <div
@@ -653,10 +589,13 @@ function AdsPlatformBody({
           accent={config.accent}
           icon={<CircleDollarSign className="size-4" aria-hidden />}
         >
-          <SpendChart
-            series={data?.series ?? []}
+          <DailyChart
+            series={(data?.series ?? []).map(({ key, spend }) => ({ key, value: spend }))}
             accent={config.accent}
             loading={isLoading}
+            format={formatBRL}
+            formatShort={formatBRLCompact}
+            emptyText="Sem investimento no periodo."
           />
         </Panel>
 
@@ -684,286 +623,6 @@ function AdsPlatformBody({
         </span>
       </footer>
     </>
-  );
-}
-
-type Accent = PlatformAccent;
-
-/**
- * Escolha de intervalo de datas, como nos gerenciadores de anuncio. Usa
- * `input[type=date]` nativo: ja abre o calendario do sistema (inclusive no
- * celular), respeita o idioma do aparelho e nao adiciona dependencia nenhuma.
- */
-function DateRangePicker({
-  value,
-  maxDate,
-  onApply,
-  onClear,
-}: {
-  value: DateRange | null;
-  /** Nao deixa escolher datas no futuro. */
-  maxDate: string;
-  onApply: (range: DateRange) => void;
-  onClear: () => void;
-}) {
-  const [since, setSince] = useState(value?.since ?? '');
-  const [until, setUntil] = useState(value?.until ?? '');
-  const ready = Boolean(since && until);
-
-  return (
-    <form
-      className="glass-panel mt-2 flex flex-wrap items-end gap-3 rounded-xl p-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (ready) onApply({ since, until });
-      }}
-    >
-      <label className="flex flex-col gap-1 text-[11px] tracking-wide text-white/45 uppercase">
-        De
-        <input
-          type="date"
-          value={since}
-          max={until || maxDate}
-          onChange={(event) => setSince(event.target.value)}
-          className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white scheme-dark"
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-[11px] tracking-wide text-white/45 uppercase">
-        Ate
-        <input
-          type="date"
-          value={until}
-          min={since || undefined}
-          max={maxDate}
-          onChange={(event) => setUntil(event.target.value)}
-          className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white scheme-dark"
-        />
-      </label>
-
-      <button
-        type="submit"
-        disabled={!ready}
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-[#0f1020] transition disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        Aplicar
-      </button>
-      {value && (
-        <button
-          type="button"
-          onClick={onClear}
-          className="rounded-lg border border-white/15 px-4 py-2 text-sm text-white/60 transition hover:text-white"
-        >
-          Limpar
-        </button>
-      )}
-    </form>
-  );
-}
-
-/** Cor de um card: chip do icone, brilho, fio no topo e barra lateral. */
-type CardAccent = { chip: string; glow: string; rule: string; edge: string };
-
-/** Um card de metrica. `hint` explica a metrica em linguagem de cliente. */
-type Kpi = {
-  label: string;
-  value: string | null;
-  caption?: string;
-  hint?: string;
-  icon: React.ReactNode;
-  accent: CardAccent;
-};
-
-/**
- * Uma cor por metrica, para diferenciar os cards de relance (antes ficava tudo
- * azul no Meta / tudo verde no Google). Paleta categorica alternando quente/frio
- * para vizinhos contrastarem; a identidade da plataforma fica no badge e nas
- * barras do grafico. Sem roxo.
- */
-const METRIC_ACCENTS: Record<string, CardAccent> = {
-  amber: { chip: 'bg-amber-400/30 text-amber-200', glow: 'bg-amber-400/35', rule: 'via-amber-300/90', edge: 'bg-amber-400' },
-  sky: { chip: 'bg-sky-400/30 text-sky-200', glow: 'bg-sky-400/35', rule: 'via-sky-300/90', edge: 'bg-sky-400' },
-  rose: { chip: 'bg-rose-500/30 text-rose-200', glow: 'bg-rose-500/35', rule: 'via-rose-400/90', edge: 'bg-rose-400' },
-  emerald: { chip: 'bg-emerald-500/30 text-emerald-200', glow: 'bg-emerald-500/35', rule: 'via-emerald-400/90', edge: 'bg-emerald-400' },
-  orange: { chip: 'bg-orange-400/30 text-orange-200', glow: 'bg-orange-400/35', rule: 'via-orange-300/90', edge: 'bg-orange-400' },
-  blue: { chip: 'bg-blue-500/30 text-blue-200', glow: 'bg-blue-500/35', rule: 'via-blue-400/90', edge: 'bg-blue-400' },
-  pink: { chip: 'bg-pink-500/30 text-pink-200', glow: 'bg-pink-500/35', rule: 'via-pink-400/90', edge: 'bg-pink-400' },
-  teal: { chip: 'bg-teal-400/30 text-teal-200', glow: 'bg-teal-400/35', rule: 'via-teal-300/90', edge: 'bg-teal-400' },
-};
-
-function AccentDecor({ accent }: { accent: CardAccent }) {
-  return (
-    <>
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute -top-16 -right-10 size-48 rounded-full blur-3xl',
-          accent.glow,
-        )}
-      />
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent',
-          accent.rule,
-        )}
-      />
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute top-4 bottom-4 left-0 w-1 rounded-r-full opacity-80',
-          accent.edge,
-        )}
-      />
-    </>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  caption,
-  hint,
-  icon,
-  accent,
-  loading,
-}: {
-  label: string;
-  value: string | null;
-  caption?: string;
-  /** Explicacao em linguagem simples, para a cliente entender a metrica. */
-  hint?: string;
-  icon: React.ReactNode;
-  accent: CardAccent;
-  loading: boolean;
-}) {
-  return (
-    <article className="glass-panel relative overflow-hidden p-5">
-      <AccentDecor accent={accent} />
-      <div className="relative">
-        <div className="mb-4 flex items-start justify-between gap-2">
-          <h2 className="text-[11px] font-semibold tracking-[0.15em] text-white/45 uppercase">
-            {label}
-          </h2>
-          <span
-            className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-full',
-              accent.chip,
-            )}
-          >
-            {icon}
-          </span>
-        </div>
-        {value === null || loading ? (
-          <div className="h-8 w-24 animate-pulse rounded bg-white/10" />
-        ) : (
-          <>
-            <p className="font-display text-2xl leading-none text-accent sm:text-3xl">
-              {value}
-            </p>
-            {caption && (
-              <p className="mt-1.5 text-[11px] tracking-wide text-white/40 uppercase">
-                {caption}
-              </p>
-            )}
-          </>
-        )}
-        {/* Explicacao da metrica: fica sempre visivel (nao e tooltip) para a
-            cliente entender sem precisar passar o mouse — funciona no celular. */}
-        {hint && (
-          <p className="mt-3 border-t border-white/10 pt-2 text-[11px] leading-snug text-white/45">
-            {hint}
-          </p>
-        )}
-      </div>
-    </article>
-  );
-}
-
-function Panel({
-  title,
-  subtitle,
-  accent,
-  icon,
-  children,
-}: {
-  title: string;
-  subtitle: string;
-  accent: Accent;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="glass-panel relative overflow-hidden p-5">
-      <AccentDecor accent={accent} />
-      <div className="relative">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-lg text-accent">{title}</h2>
-            <p className="mt-0.5 text-[11px] tracking-wide text-white/40 uppercase">
-              {subtitle}
-            </p>
-          </div>
-          <span
-            className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-full',
-              accent.chip,
-            )}
-          >
-            {icon}
-          </span>
-        </div>
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function SpendChart({
-  series,
-  accent,
-  loading,
-}: {
-  series: { key: string; spend: number }[];
-  accent: Accent;
-  loading: boolean;
-}) {
-  if (loading)
-    return <div className="h-40 animate-pulse rounded-lg bg-white/5" />;
-  if (series.length === 0)
-    return (
-      <p className="py-12 text-center text-sm text-white/40">
-        Sem investimento no periodo.
-      </p>
-    );
-
-  const max = Math.max(1, ...series.map((p) => p.spend));
-  const compact = series.length > 7;
-
-  return (
-    <div className="flex h-40 items-end gap-1 overflow-hidden sm:gap-1.5">
-      {series.map((point) => (
-        <div
-          key={point.key}
-          className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
-        >
-          <span className="text-[9px] font-medium whitespace-nowrap text-white/45">
-            {formatBRLCompact(point.spend)}
-          </span>
-          <div
-            className={cn(
-              'w-full rounded-t transition-all',
-              accent.bar,
-              accent.barHover,
-            )}
-            style={{ height: `${Math.max(2, (point.spend / max) * 100)}%` }}
-            title={`${formatShortDate(point.key)}: ${formatBRL(point.spend)}`}
-          />
-          <span className="max-w-full truncate text-[9px] text-white/30">
-            {compact ? point.key.slice(8) : formatShortDate(point.key)}
-          </span>
-        </div>
-      ))}
-    </div>
   );
 }
 

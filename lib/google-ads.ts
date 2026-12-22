@@ -1,3 +1,4 @@
+import { panelCache } from '@/lib/panel-cache';
 import { resolveAdsRange, type DateRange, type PeriodId } from '@/app/dashboard/lead-utils';
 import type { AdsBalance, AdsResponse } from '@/lib/meta-ads';
 
@@ -10,7 +11,7 @@ const OAUTH = 'https://oauth2.googleapis.com/token';
 // v21 e anteriores foram desativadas pela Google (respondem 404 HTML). As
 // versoes vivas em 2026-08 sao v22..v25; fixamos a mais nova testada (v25).
 const API = 'https://googleads.googleapis.com/v25';
-const CACHE_TTL_MS = 3 * 60 * 1000;
+const CACHE_SECONDS = 180; // o painel nao deve martelar a API
 
 export class GoogleConfigError extends Error {
   constructor(public readonly missing: string[]) {
@@ -144,14 +145,11 @@ async function fetchGoogleBalance(cfg: ReturnType<typeof config>, token: string)
   }
 }
 
-const cache = new Map<string, { at: number; value: AdsResponse }>();
+export function fetchGoogleAds(period: PeriodId, customRange?: DateRange): Promise<AdsResponse> {
+  return loadGoogleAds(resolveAdsRange(period, customRange));
+}
 
-export async function fetchGoogleAds(period: PeriodId, customRange?: DateRange): Promise<AdsResponse> {
-  const { since, until } = resolveAdsRange(period, customRange);
-  const cacheKey = `${since}:${until}`;
-  const cached = cache.get(cacheKey);
-  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
-
+const loadGoogleAds = panelCache('google-ads', CACHE_SECONDS, async ({ since, until }: DateRange): Promise<AdsResponse> => {
   const cfg = config();
   const token = await getAccessToken(cfg);
   const range = `segments.date BETWEEN '${since}' AND '${until}'`;
@@ -194,7 +192,7 @@ export async function fetchGoogleAds(period: PeriodId, customRange?: DateRange):
     }))
     .sort((a, b) => b.spend - a.spend);
 
-  const value: AdsResponse = {
+  return {
     sample: false,
     totals: {
       spend: totals.spend,
@@ -207,7 +205,4 @@ export async function fetchGoogleAds(period: PeriodId, customRange?: DateRange):
     balance,
     fetchedAt: new Date().toISOString(),
   };
-
-  cache.set(cacheKey, { at: Date.now(), value });
-  return value;
-}
+});

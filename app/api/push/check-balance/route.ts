@@ -4,15 +4,30 @@ import { fetchMetaAds } from '@/lib/meta-ads';
 import { fetchGoogleAds } from '@/lib/google-ads';
 import { keepDatabaseAwake } from '@/lib/blog/feedback-store';
 import { deleteSubscription, listSubscriptions } from '@/lib/push-store';
-import { LOW_BALANCE_BRL } from '@/app/_ads/config';
+import { notifyTelegram } from '@/lib/telegram';
+import { LOW_BALANCE_BRL, NEAR_LOW_BALANCE_BRL } from '@/app/_ads/config';
 
 export const dynamic = 'force-dynamic';
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
+/** Aviso de saldo no Telegram: visual proprio, para nao confundir com o do blog. */
+function balanceMessage(remaining: number, test: boolean): string {
+  const value = brl.format(remaining);
+  const limit = brl.format(LOW_BALANCE_BRL);
+  const status =
+    remaining < LOW_BALANCE_BRL
+      ? `🔴 SALDO BAIXO\nRecarregue agora para os anúncios não pararem.`
+      : remaining < NEAR_LOW_BALANCE_BRL
+        ? `🟡 SALDO ACABANDO\nEstá chegando em ${limit}. Programe a recarga.`
+        : `🟢 Saldo ok, acima de ${limit}.`;
+  return `${test ? '🧪 Teste do aviso\n\n' : ''}💰 GOOGLE ADS\nSaldo atual: ${value}\n\n${status}`;
+}
+
 /**
  * Checagem periodica do saldo (Vercel Cron). Manda push para os aparelhos
- * inscritos quando alguma conta cai abaixo de LOW_BALANCE_BRL.
+ * inscritos quando alguma conta cai abaixo de LOW_BALANCE_BRL. O Google Ads tambem
+ * avisa no Telegram, ja a partir de NEAR_LOW_BALANCE_BRL.
  *
  * Nao autentica por senha do painel: quem chama e o cron, entao a protecao e o
  * CRON_SECRET (a Vercel envia em `Authorization: Bearer`).
@@ -29,6 +44,21 @@ export async function GET(request: Request) {
     console.warn('[cron] Supabase indisponivel:', error instanceof Error ? error.message : error),
   );
 
+  // O saldo e da CONTA, entao o periodo nao muda o numero — '7d' e so a janela
+  // que a leitura exige. Cada conta falha de forma independente.
+  const [meta, google] = await Promise.allSettled([fetchMetaAds('7d'), fetchGoogleAds('7d')]);
+
+  const googleBalance = google.status === 'fulfilled' ? google.value.balance?.remaining : undefined;
+  if (googleBalance === undefined) console.warn('[cron] saldo do Google Ads nao lido');
+  // `?teste=1` (com o mesmo segredo): so manda o saldo atual no Telegram, sem push.
+  const test = new URL(request.url).searchParams.get('teste') === '1';
+  if (googleBalance !== undefined && (test || googleBalance < NEAR_LOW_BALANCE_BRL)) {
+    await notifyTelegram(balanceMessage(googleBalance, test), [
+      { text: 'Abrir o painel', url: 'https://www.correaelaiaadvocacia.com/dash-ads' },
+    ]);
+  }
+  if (test) return NextResponse.json({ ok: googleBalance !== undefined, teste: true });
+
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) {
@@ -36,16 +66,12 @@ export async function GET(request: Request) {
   }
   webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? 'mailto:contato@correaelaiaadvocacia.com', publicKey, privateKey);
 
-  // O saldo e da CONTA, entao o periodo nao muda o numero — '7d' e so a janela
-  // que a leitura exige. Cada conta falha de forma independente.
-  const [meta, google] = await Promise.allSettled([fetchMetaAds('7d'), fetchGoogleAds('7d')]);
-
   const contas: { title: string; remaining: number }[] = [];
   if (meta.status === 'fulfilled' && meta.value.balance) {
     contas.push({ title: 'Saldo do Meta', remaining: meta.value.balance.remaining });
   }
-  if (google.status === 'fulfilled' && google.value.balance) {
-    contas.push({ title: 'Saldo do Google', remaining: google.value.balance.remaining });
+  if (googleBalance !== undefined) {
+    contas.push({ title: 'Saldo do Google', remaining: googleBalance });
   }
 
   const baixos = contas.filter((c) => c.remaining < LOW_BALANCE_BRL);

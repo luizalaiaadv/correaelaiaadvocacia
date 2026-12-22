@@ -1,5 +1,3 @@
-import { cn } from '@/lib/utils';
-
 export type PlatformId = 'meta' | 'google';
 
 /**
@@ -95,7 +93,7 @@ export const RESULT_ACTIONS = {
  * - `engagement`  -> engajamento para o Direct: conversas, alcance, frequencia.
  */
 export type AdsTabId = 'meta' | 'google' | 'meta-estagio';
-export type TabId = AdsTabId | 'typebot';
+export type TabId = AdsTabId | 'typebot' | 'blog';
 export type TabKind = 'traffic' | 'engagement';
 
 export type TabConfig = {
@@ -158,9 +156,19 @@ export const TABS: Record<AdsTabId, TabConfig> = {
  */
 export const LOW_BALANCE_BRL = 100;
 
-/** Visual das abas do painel, repetido na pagina do blog para as duas parecerem uma so. */
-export const tabClass = (active: boolean) =>
-  cn(
-    'flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition sm:flex-none',
-    active ? 'bg-accent text-[#0f1020]' : 'text-white/55 hover:text-white',
-  );
+/**
+ * Aviso antecipado no Telegram ("chegando em R$ 100"). A campanha gasta ate uns
+ * R$ 50 por dia e a checagem e diaria: esta folga avisa antes de cruzar os 100.
+ */
+export const NEAR_LOW_BALANCE_BRL = 200;
+
+/** Cobre da marca, para a aba Blog. */
+export const BLOG_ACCENT: PlatformAccent = {
+  badge: 'border-secondary/40 bg-secondary/25 text-[#e8b39a]',
+  chip: 'bg-secondary/30 text-[#e8b39a]',
+  edge: 'bg-secondary',
+  glow: 'bg-secondary/35',
+  rule: 'via-secondary/80',
+  bar: 'bg-secondary',
+  barHover: 'group-hover:bg-[#e8b39a]',
+};

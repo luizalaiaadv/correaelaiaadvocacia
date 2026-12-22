@@ -1,3 +1,4 @@
+import { panelCache } from '@/lib/panel-cache';
 import { resolveAdsRange, type DateRange, type PeriodId } from '@/app/dashboard/lead-utils';
 
 /**
@@ -6,7 +7,7 @@ import { resolveAdsRange, type DateRange, type PeriodId } from '@/app/dashboard/
  */
 
 const API = 'https://graph.facebook.com/v21.0';
-const CACHE_TTL_MS = 3 * 60 * 1000; // 3 min: o painel nao deve martelar a API
+const CACHE_SECONDS = 180; // o painel nao deve martelar a API
 
 export class MetaConfigError extends Error {
   constructor(public readonly missing: string[]) {
@@ -391,23 +392,22 @@ export type MetaOptions = {
   resultAction?: string;
 };
 
-// Cache simples em memoria (por instancia), chaveado por periodo + opcoes.
-const cache = new Map<string, { at: number; value: AdsResponse }>();
-
 export async function fetchMetaAds(period: PeriodId, options: MetaOptions = {}): Promise<AdsResponse> {
   const { campaignId, followers: wantFollowers = true, range: customRange, resultAction = DEFAULT_RESULT_ACTION } = options;
-  const range = resolveAdsRange(period, customRange);
-  const cacheKey = `${range.since}:${range.until}|${campaignId ?? ''}|${wantFollowers}|${resultAction}`;
-  const cached = cache.get(cacheKey);
-  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
+  return loadMetaAds(resolveAdsRange(period, customRange), campaignId ?? null, wantFollowers, resultAction);
+}
 
+const loadMetaAds = panelCache('meta-ads', CACHE_SECONDS, async (
+  range: DateRange,
+  campaignId: string | null,
+  wantFollowers: boolean,
+  resultAction: string,
+): Promise<AdsResponse> => {
   const { token, account } = config();
   const timeRange = metaTimeRange(range);
 
   if (campaignId) {
-    const scoped = await fetchCampaignScoped(campaignId, account, range, timeRange, wantFollowers, resultAction, token);
-    cache.set(cacheKey, { at: Date.now(), value: scoped });
-    return scoped;
+    return fetchCampaignScoped(campaignId, account, range, timeRange, wantFollowers, resultAction, token);
   }
 
   // 1) Totais da conta. 2) Serie diaria. 3) Campanhas ativas. 4) Seguidores. 5) Saldo.
@@ -459,7 +459,7 @@ export async function fetchMetaAds(period: PeriodId, options: MetaOptions = {}):
       ])
     : [undefined, undefined];
 
-  const value: AdsResponse = {
+  return {
     sample: false,
     totals,
     series,
@@ -471,7 +471,4 @@ export async function fetchMetaAds(period: PeriodId, options: MetaOptions = {}):
     balance,
     fetchedAt: new Date().toISOString(),
   };
-
-  cache.set(cacheKey, { at: Date.now(), value });
-  return value;
-}
+});

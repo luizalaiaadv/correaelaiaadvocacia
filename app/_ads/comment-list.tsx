@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Check, ExternalLink, EyeOff, Save, Trash2 } from 'lucide-react';
 import type { ArticleComment } from '@/lib/blog/feedback-store';
-import { useSessionKeepAlive } from '../use-session-keepalive';
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -173,12 +172,11 @@ function CommentItem({
 }
 
 export function CommentList({ initial, titles }: { initial: ArticleComment[]; titles: Record<string, string> }) {
-  useSessionKeepAlive();
   const [comments, setComments] = useState(initial);
   const pending = comments.filter((c) => !c.approved).length;
 
   return (
-    <section className="glass-panel mt-8 p-6">
+    <section className="glass-panel p-6">
       <h2 className="font-sans text-lg font-semibold">
         Comentários
         {pending > 0 && (

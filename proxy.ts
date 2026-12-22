@@ -49,6 +49,7 @@ export const config = {
     '/api/contacted',
     // Aprovar, responder e excluir comentario exige login; `/api/blog/feedback` e publica.
     '/api/blog/moderation',
+    '/api/blog/analytics',
     '/api/ads/:path*',
     // Só a inscrição exige login. `/api/push/check-balance` fica FORA de
     // propósito: quem chama é o cron da Vercel, que se autentica pelo CRON_SECRET

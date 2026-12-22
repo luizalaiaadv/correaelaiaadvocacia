@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 
 import { APP_BUILD_ID } from '@/lib/app-version';
+import UpdateNotice from './update-notice';
 
 /**
  * Registra o service worker nas telas do painel (/dash-ads e /dashboard): e a parte
@@ -18,5 +19,5 @@ export default function ServiceWorkerRegistration() {
     });
   }, []);
 
-  return null;
+  return <UpdateNotice />;
 }

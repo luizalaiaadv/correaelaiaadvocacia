@@ -1,6 +1,7 @@
 import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { COMMENTS_TAG, deleteComment, updateComment } from '@/lib/blog/feedback-store';
+import { COMMENTS_TAG, deleteComment, listAllComments, updateComment, voteCount } from '@/lib/blog/feedback-store';
+import { POSTS } from '@/lib/blog/posts';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,19 @@ const MAX_REPLY = 1000;
 function databaseError(error: unknown) {
   console.warn('[api/blog/moderation] banco indisponivel:', error instanceof Error ? error.message : error);
   return NextResponse.json({ error: 'O banco nao respondeu.' }, { status: 502 });
+}
+
+/** Tudo o que a aba Blog do painel mostra, sempre com os dados do momento. */
+export async function GET() {
+  try {
+    const [comments, articles] = await Promise.all([
+      listAllComments(),
+      Promise.all(POSTS.map(async ({ slug, title }) => ({ slug, title, ...(await voteCount(slug)) }))),
+    ]);
+    return NextResponse.json({ comments, articles }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    return databaseError(error);
+  }
 }
 
 /** Aprova/oculta ou responde um comentario. Exige a senha do painel (matcher em proxy.ts). */
