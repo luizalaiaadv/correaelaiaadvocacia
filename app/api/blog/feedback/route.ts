@@ -2,8 +2,10 @@ import { NextResponse } from 'next/server';
 import { addComment, addVote, listApproved } from '@/lib/blog/feedback-store';
 import { getPost } from '@/lib/blog/utils';
 
-export const dynamic = 'force-dynamic';
+// Sem `force-dynamic` de proposito: ele desligaria o cache de listApproved. A rota
+// ja e dinamica por ler a URL do pedido.
 
+const PAGE_SIZE = 10;
 const MAX_NAME = 60;
 const MIN_COMMENT = 3;
 const MAX_COMMENT = 1000;
@@ -28,11 +30,17 @@ function tooMany(ip: string): boolean {
 
 /** Comentarios aprovados do artigo. Se o banco cair, o site esconde a area de participacao. */
 export async function GET(request: Request) {
-  const slug = new URL(request.url).searchParams.get('slug') ?? '';
-  if (!getPost(slug)) return NextResponse.json({ error: 'Artigo invalido.' }, { status: 400 });
+  const params = new URL(request.url).searchParams;
+  const slug = params.get('slug') ?? '';
+  const offset = Number(params.get('offset') ?? 0);
+  if (!getPost(slug) || !Number.isInteger(offset) || offset < 0 || offset > 10_000 || offset % PAGE_SIZE !== 0) return NextResponse.json({ error: 'Artigo invalido.' }, { status: 400 });
   try {
-    const comments = await listApproved(slug);
-    return NextResponse.json({ comments }, { headers: { 'Cache-Control': 'public, s-maxage=60' } });
+    const { comments, total } = await listApproved(slug, offset, PAGE_SIZE);
+    const next = offset + comments.length;
+    return NextResponse.json(
+      { comments, total, next: comments.length > 0 && next < total ? next : null },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
   } catch (error) {
     console.warn('[api/blog/feedback] banco indisponivel:', error instanceof Error ? error.message : error);
     return NextResponse.json({ error: 'Comentarios indisponiveis.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, EyeOff, Trash2 } from 'lucide-react';
+import { Check, ExternalLink, EyeOff, Save, Trash2 } from 'lucide-react';
 import type { ArticleComment } from '@/lib/blog/feedback-store';
 import { useSessionKeepAlive } from '../use-session-keepalive';
 
@@ -15,103 +15,190 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', {
 });
 
 const BUTTON =
-  'glass-soft inline-flex min-h-10 items-center gap-2 px-3 text-sm text-white/80 transition hover:text-white disabled:opacity-50';
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50';
+const PLAIN = `${BUTTON} border-white/15 bg-white/[0.06] text-white/90 hover:bg-white/15 hover:text-white`;
+const STRONG = `${BUTTON} border-accent bg-accent text-[#0f1020] hover:bg-white`;
+const DANGER = `${BUTTON} border-red-400/50 bg-red-500/20 text-red-100 hover:bg-red-500/40`;
+
+type Changes = { approved?: boolean; reply?: string };
+type Action = 'visibility' | 'reply' | 'delete';
+
+async function request(url: string, init: RequestInit): Promise<string | null> {
+  const res = await fetch(url, init).catch(() => null);
+  if (res?.ok) return null;
+  if (res?.status === 401) return 'Sua sessão expirou. Atualize a página e entre de novo.';
+  return 'Não foi possível salvar. Confira a internet e tente de novo.';
+}
+
+function CommentItem({
+  comment: c,
+  title,
+  onChange,
+  onRemove,
+}: {
+  comment: ArticleComment;
+  title: string;
+  onChange: (changes: Changes) => void;
+  onRemove: () => void;
+}) {
+  const [reply, setReply] = useState(c.reply ?? '');
+  const [busy, setBusy] = useState<Action | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const text = reply.trim();
+  const unsaved = text !== (c.reply ?? '');
+
+  async function run(action: Action, url: string, init: RequestInit): Promise<boolean> {
+    setBusy(action);
+    setNotice('');
+    setError('');
+    const failure = await request(url, init);
+    setBusy(null);
+    if (failure) setError(failure);
+    return failure === null;
+  }
+
+  async function update(action: Action, changes: Changes, done: string) {
+    const ok = await run(action, '/api/blog/moderation', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: c.id, ...changes }),
+    });
+    if (!ok) return;
+    onChange(changes);
+    setNotice(done);
+  }
+
+  function saveReply() {
+    const done = !text
+      ? 'Resposta removida.'
+      : c.approved
+        ? 'Resposta salva. Já aparece no artigo.'
+        : 'Resposta salva. Aparece no artigo quando você aprovar o comentário.';
+    void update('reply', { reply: text }, done);
+  }
+
+  function toggleVisibility() {
+    if (c.approved) {
+      void update('visibility', { approved: false }, 'Comentário fora do site.');
+    } else {
+      // Leva junto a resposta digitada, para ela nao se perder.
+      void update(
+        'visibility',
+        unsaved ? { approved: true, reply: text } : { approved: true },
+        'Comentário aprovado. Já aparece no artigo.',
+      );
+    }
+  }
+
+  async function remove() {
+    if (await run('delete', `/api/blog/moderation?id=${c.id}`, { method: 'DELETE' })) onRemove();
+  }
+
+  return (
+    <li className="py-5">
+      <p className="text-sm">
+        <strong className="font-semibold break-words">{c.name}</strong>{' '}
+        <span className={c.approved ? 'text-emerald-300' : 'text-amber-300'}>
+          · {c.approved ? 'No site' : 'Aguardando aprovação'}
+        </span>
+      </p>
+      <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap">{c.comment}</p>
+      <p className="mt-2 text-xs text-white/60">
+        {dateFormat.format(new Date(c.created_at))} ·{' '}
+        <a
+          href={`/blog/${c.slug}#comentarios`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 hover:text-white"
+        >
+          {title}
+          <ExternalLink className="ml-1 inline size-3" aria-label="(abre em outra aba)" />
+        </a>
+      </p>
+
+      <textarea
+        aria-label={`Resposta do escritório para ${c.name}`}
+        value={reply}
+        onChange={(event) => {
+          setReply(event.target.value);
+          setNotice('');
+        }}
+        maxLength={1000}
+        rows={2}
+        placeholder="Resposta do escritório (opcional)"
+        className="mt-3 w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-base text-white outline-none placeholder:text-white/50 focus:border-accent"
+      />
+
+      {confirming ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="mr-1 text-sm">Excluir de vez? Não dá para desfazer.</p>
+          <button type="button" disabled={busy !== null} onClick={() => void remove()} className={DANGER}>
+            <Trash2 className="size-4" aria-hidden /> {busy === 'delete' ? 'Excluindo…' : 'Sim, excluir'}
+          </button>
+          <button type="button" disabled={busy !== null} onClick={() => setConfirming(false)} className={PLAIN}>
+            Cancelar
+          </button>
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" disabled={busy !== null} onClick={toggleVisibility} className={c.approved ? PLAIN : STRONG}>
+            {c.approved ? <EyeOff className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
+            {busy === 'visibility' ? 'Salvando…' : c.approved ? 'Tirar do site' : 'Aprovar'}
+          </button>
+          <button
+            type="button"
+            disabled={busy !== null || !unsaved}
+            onClick={saveReply}
+            className={unsaved && c.approved ? STRONG : PLAIN}
+          >
+            {!unsaved && c.reply ? <Check className="size-4" aria-hidden /> : <Save className="size-4" aria-hidden />}
+            {busy === 'reply' ? 'Salvando…' : !unsaved && c.reply ? 'Resposta salva' : 'Salvar resposta'}
+          </button>
+          <button type="button" disabled={busy !== null} onClick={() => setConfirming(true)} className={PLAIN}>
+            <Trash2 className="size-4" aria-hidden /> Excluir
+          </button>
+        </div>
+      )}
+
+      <p role="status" className="mt-3 text-sm text-emerald-300 empty:hidden">
+        {notice}
+      </p>
+      <p role="alert" className="mt-3 text-sm text-red-300 empty:hidden">
+        {error}
+      </p>
+    </li>
+  );
+}
 
 export function CommentList({ initial, titles }: { initial: ArticleComment[]; titles: Record<string, string> }) {
   useSessionKeepAlive();
   const [comments, setComments] = useState(initial);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState('');
   const pending = comments.filter((c) => !c.approved).length;
-
-  async function call(id: string, url: string, init: RequestInit): Promise<boolean> {
-    setBusy(id);
-    setError('');
-    const res = await fetch(url, init).catch(() => null);
-    setBusy(null);
-    if (res?.ok) return true;
-    setError(res?.status === 401 ? 'Sua sessão expirou. Entre de novo.' : 'Não foi possível salvar. Tente de novo.');
-    return false;
-  }
-
-  async function update(id: string, changes: { approved?: boolean; reply?: string }) {
-    const ok = await call(id, '/api/blog/moderation', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, ...changes }),
-    });
-    if (ok) setComments((list) => list.map((c) => (c.id === id ? { ...c, ...changes } : c)));
-  }
-
-  async function remove(id: string) {
-    if (!window.confirm('Excluir este comentário? Não dá para desfazer.')) return;
-    if (await call(id, `/api/blog/moderation?id=${id}`, { method: 'DELETE' })) {
-      setComments((list) => list.filter((c) => c.id !== id));
-    }
-  }
 
   return (
     <section className="glass-panel mt-8 p-6">
       <h2 className="font-sans text-lg font-semibold">
         Comentários
         {pending > 0 && (
-          <span className="ml-3 rounded-full bg-accent px-2.5 py-1 text-xs text-[#0f1020]">
-            {pending} para aprovar
-          </span>
+          <span className="ml-3 rounded-full bg-accent px-2.5 py-1 text-xs text-[#0f1020]">{pending} para aprovar</span>
         )}
       </h2>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-red-300">
-          {error}
-        </p>
-      )}
       {comments.length === 0 ? (
-        <p className="mt-4 text-sm text-white/70">Nenhum comentário recebido ainda.</p>
+        <p className="mt-4 text-sm text-white/70">Nenhum comentário por aqui.</p>
       ) : (
         <ul className="mt-4 divide-y divide-white/10">
           {comments.map((c) => (
-            <li key={c.id} className="py-5">
-              <p className="text-sm">
-                <strong className="font-semibold break-words">{c.name}</strong>{' '}
-                <span className={c.approved ? 'text-emerald-300' : 'text-amber-300'}>
-                  · {c.approved ? 'No site' : 'Aguardando aprovação'}
-                </span>
-              </p>
-              <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap">{c.comment}</p>
-              <p className="mt-2 text-xs text-white/60">
-                {dateFormat.format(new Date(c.created_at))} · {titles[c.slug] ?? c.slug}
-              </p>
-
-              <form
-                className="mt-3"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void update(c.id, { reply: String(new FormData(event.currentTarget).get('reply') ?? '').trim() });
-                }}
-              >
-                <textarea
-                  name="reply"
-                  aria-label={`Resposta do escritório para ${c.name}`}
-                  defaultValue={c.reply ?? ''}
-                  maxLength={1000}
-                  rows={2}
-                  placeholder="Resposta do escritório (opcional)"
-                  className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-base text-white outline-none placeholder:text-white/50 focus:border-accent"
-                />
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button type="button" disabled={busy === c.id} onClick={() => void update(c.id, { approved: !c.approved })} className={BUTTON}>
-                    {c.approved ? <EyeOff className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
-                    {c.approved ? 'Tirar do site' : 'Aprovar'}
-                  </button>
-                  <button type="submit" disabled={busy === c.id} className={BUTTON}>
-                    Salvar resposta
-                  </button>
-                  <button type="button" disabled={busy === c.id} onClick={() => void remove(c.id)} className={BUTTON}>
-                    <Trash2 className="size-4" aria-hidden /> Excluir
-                  </button>
-                </div>
-              </form>
-            </li>
+            <CommentItem
+              key={c.id}
+              comment={c}
+              title={titles[c.slug] ?? c.slug}
+              onChange={(changes) =>
+                setComments((list) => list.map((item) => (item.id === c.id ? { ...item, ...changes } : item)))
+              }
+              onRemove={() => setComments((list) => list.filter((item) => item.id !== c.id))}
+            />
           ))}
         </ul>
       )}

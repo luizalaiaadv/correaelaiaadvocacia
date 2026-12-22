@@ -1,5 +1,6 @@
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { deleteComment, updateComment } from '@/lib/blog/feedback-store';
+import { COMMENTS_TAG, deleteComment, updateComment } from '@/lib/blog/feedback-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,7 @@ export async function PATCH(request: Request) {
   }
   try {
     await updateComment(id, changes);
+    revalidateTag(COMMENTS_TAG, { expire: 0 }); // vale ja na proxima visita
     return NextResponse.json({ ok: true });
   } catch (error) {
     return databaseError(error);
@@ -35,6 +37,7 @@ export async function DELETE(request: Request) {
   if (!UUID.test(id)) return NextResponse.json({ error: 'Id invalido.' }, { status: 400 });
   try {
     await deleteComment(id);
+    revalidateTag(COMMENTS_TAG, { expire: 0 });
     return NextResponse.json({ ok: true });
   } catch (error) {
     return databaseError(error);

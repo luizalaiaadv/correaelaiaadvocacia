@@ -1,9 +1,14 @@
 /**
  * Participacao dos leitores nos artigos (Supabase): voto "ajudou?" e
- * comentarios, que so aparecem no site depois de aprovados no painel. So no servidor, com a chave secreta — as tabelas tem RLS ligado e
- * nenhuma policy, como contacted_leads. Nao guarda contato nem IP.
+ * comentarios, que so aparecem no site depois de aprovados no painel. So no
+ * servidor, com a chave secreta: as tabelas tem RLS ligado e nenhuma policy,
+ * como contacted_leads. Nao guarda contato nem IP.
  * SQL das tabelas em docs/BLOG-PARTICIPACAO.md.
  */
+import { unstable_cache } from 'next/cache';
+
+/** Etiqueta do cache dos comentarios publicos; a moderacao a renova. */
+export const COMMENTS_TAG = 'blog-comments';
 
 export type PublicComment = { id: string; name: string; comment: string; reply: string | null; created_at: string };
 export type ArticleComment = PublicComment & { slug: string; approved: boolean };
@@ -44,12 +49,28 @@ export async function addComment(slug: string, name: string, comment: string): P
   await insert('article_comments', { slug, name, comment });
 }
 
-export async function listApproved(slug: string): Promise<PublicComment[]> {
+async function fetchApproved(
+  slug: string,
+  offset: number,
+  limit: number,
+): Promise<{ comments: PublicComment[]; total: number }> {
   const res = await request(
-    `article_comments?slug=eq.${encodeURIComponent(slug)}&approved=is.true&select=id,name,comment,reply,created_at&order=created_at.asc&limit=200`,
+    `article_comments?slug=eq.${encodeURIComponent(slug)}&approved=is.true&select=id,name,comment,reply,created_at&order=created_at.desc,id.desc&offset=${offset}&limit=${limit}`,
+    { headers: { Prefer: 'count=exact' } },
   );
-  return res.json();
+  const comments = (await res.json()) as PublicComment[];
+  return { comments, total: Number(res.headers.get('content-range')?.split('/')[1]) || 0 };
 }
+
+/**
+ * Uma pagina de comentarios aprovados, do mais novo para o mais antigo, e o total.
+ * Fica em cache ate a moderacao renovar a etiqueta; a 1 hora e so uma garantia
+ * para mudancas feitas direto no Supabase. Erro do banco nao entra no cache.
+ */
+export const listApproved = unstable_cache(fetchApproved, ['blog-comments-approved'], {
+  tags: [COMMENTS_TAG],
+  revalidate: 3600,
+});
 
 /** Para o painel: pendentes primeiro, depois os mais recentes. */
 export async function listAllComments(): Promise<ArticleComment[]> {

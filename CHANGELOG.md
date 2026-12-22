@@ -10,6 +10,13 @@ Datas em fuso de São Paulo.
   O comentario so aparece depois de aprovado em `/dashboard/blog` (com senha; link "Blog"
   no topo do painel), onde tambem da para responder. Guarda so nome e texto.
 - Com o banco fora do ar, a area some dos artigos.
+- Lista infinita, 10 por vez, do mais novo para o mais antigo, com aviso no fim.
+  Quem comenta ve o proprio texto na hora, como "Aguardando aprovacao".
+- Painel: cada botao mostra "Salvando", confirma o resultado e pede confirmacao para excluir.
+  Aprovar leva junto a resposta digitada.
+- Cache dos comentarios por etiqueta (`unstable_cache` + `revalidateTag`): o banco so e
+  consultado de novo quando alguem modera, e a mudanca aparece na hora. O modo Cache
+  Components do Next nao foi ligado, porque exigiria mudar todas as rotas do painel.
 - Exige as tabelas de `docs/BLOG-PARTICIPACAO.md` no Supabase.
 - O cron diario passa a ler o Supabase uma vez por dia, para ele nao pausar.
 

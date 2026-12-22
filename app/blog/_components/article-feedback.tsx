@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import type { PublicComment } from '@/lib/blog/feedback-store';
 
@@ -36,6 +36,14 @@ async function send(payload: object): Promise<void> {
   );
 }
 
+type CommentPage = { comments: PublicComment[]; total: number; next: number | null };
+
+async function fetchPage(slug: string, offset: number, signal?: AbortSignal): Promise<CommentPage> {
+  const res = await fetch(`/api/blog/feedback?slug=${encodeURIComponent(slug)}&offset=${offset}`, { signal });
+  if (!res.ok) throw new Error('Comentarios indisponiveis');
+  return res.json();
+}
+
 const message = (error: unknown) =>
   error instanceof TypeError ? 'Sem conexão. Tente de novo.' : (error as Error).message;
 
@@ -47,6 +55,11 @@ const message = (error: unknown) =>
 export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappUrl: string }) {
   const storageKey = `blog-voto-${slug}`;
   const [comments, setComments] = useState<PublicComment[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [next, setNext] = useState<number | null>(null);
+  const [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [own, setOwn] = useState<{ name: string; comment: string } | null>(null);
+  const listEnd = useRef<HTMLDivElement>(null);
   const [vote, setVote] = useState<'sim' | 'nao' | null>(null);
   const [voteError, setVoteError] = useState('');
   const [voting, setVoting] = useState(false);
@@ -55,9 +68,12 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/blog/feedback?slug=${encodeURIComponent(slug)}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { comments: PublicComment[] } | null) => data && setComments(data.comments))
+    fetchPage(slug, 0, controller.signal)
+      .then((page) => {
+        setComments(page.comments);
+        setTotal(page.total);
+        setNext(page.next);
+      })
       .catch(() => {});
     try {
       const saved = localStorage.getItem(storageKey);
@@ -67,6 +83,35 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
     }
     return () => controller.abort();
   }, [slug, storageKey]);
+
+  const loadMore = useCallback(async () => {
+    if (next === null) return;
+    setMore('loading');
+    try {
+      const page = await fetchPage(slug, next);
+      // Um comentario aprovado no meio da leitura desloca as paginas: evita repetir.
+      setComments((current) => {
+        const seen = new Set(current?.map((c) => c.id));
+        return [...(current ?? []), ...page.comments.filter((c) => !seen.has(c.id))];
+      });
+      setTotal(page.total);
+      setNext(page.next);
+      setMore('idle');
+    } catch {
+      setMore('error');
+    }
+  }, [slug, next]);
+
+  // Lista infinita: chegando perto do fim, busca a proxima pagina.
+  useEffect(() => {
+    const element = listEnd.current;
+    if (!element || next === null || more !== 'idle') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) void loadMore();
+    }, { rootMargin: '200px' });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [loadMore, next, more]);
 
   async function handleVote(next: 'sim' | 'nao') {
     setVoting(true);
@@ -97,6 +142,7 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
     try {
       await send({ slug, name, comment, website: data.get('website') });
       setStatus('sent');
+      setOwn({ name, comment });
       track('artigo_comentario');
     } catch (error) {
       setStatus('idle');
@@ -137,42 +183,16 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
 
       <section aria-labelledby="comentarios" className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-brand/[0.06] sm:p-8">
         <h2 id="comentarios" className="font-sans text-xl font-semibold tracking-tight text-brand">
-          Comentários{comments.length > 0 && ` (${comments.length})`}
+          Comentários{total > 0 && ` (${total})`}
         </h2>
 
-        {comments.length > 0 ? (
-          <ul className="mt-5 divide-y divide-brand/10">
-            {comments.map((c) => (
-              <li key={c.id} className="py-5 first:pt-0">
-                <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-brand/75">
-                  <strong className="font-semibold break-words text-brand">{c.name}</strong>
-                  <time dateTime={c.created_at}>{dateFormat.format(new Date(c.created_at))}</time>
-                </p>
-                <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-brand/90">
-                  {c.comment}
-                </p>
-                {c.reply && (
-                  <div className="mt-3 rounded-2xl bg-[#ecdccb] px-4 py-3">
-                    <p className="text-sm font-semibold text-brand">Resposta do escritório</p>
-                    <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-brand/90">
-                      {c.reply}
-                    </p>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-[15px] text-brand/75">Seja a primeira pessoa a comentar.</p>
-        )}
-
         {status === 'sent' ? (
-          <p role="status" className="mt-6 border-t border-brand/10 pt-6 text-[15px] leading-relaxed text-brand/80">
+          <p role="status" className="mt-5 text-[15px] leading-relaxed text-brand/80">
             <strong className="font-semibold text-brand">Comentário recebido, obrigada!</strong> Ele aparece aqui
             depois que o escritório aprovar.
           </p>
         ) : (
-          <form onSubmit={(event) => void handleComment(event)} noValidate className="mt-6 border-t border-brand/10 pt-6">
+          <form onSubmit={(event) => void handleComment(event)} noValidate className="mt-5">
             <label htmlFor="nome" className="text-sm font-semibold text-brand">
               Seu nome
             </label>
@@ -217,6 +237,60 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
             </div>
           </form>
         )}
+
+        <div className="mt-8 border-t border-brand/10 pt-6">
+          {own && (
+            <div className="mb-5 rounded-2xl border border-dashed border-brand/30 px-4 py-3">
+              <p className="text-sm text-brand/75">
+                <strong className="font-semibold break-words text-brand">{own.name}</strong> · Aguardando aprovação, só
+                você está vendo
+              </p>
+              <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-brand/90">
+                {own.comment}
+              </p>
+            </div>
+          )}
+          {comments.length > 0 ? (
+            <ul className="mt-5 divide-y divide-brand/10">
+              {comments.map((c) => (
+                <li key={c.id} className="py-5 first:pt-0">
+                  <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-brand/75">
+                    <strong className="font-semibold break-words text-brand">{c.name}</strong>
+                    <time dateTime={c.created_at}>{dateFormat.format(new Date(c.created_at))}</time>
+                  </p>
+                  <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-brand/90">
+                    {c.comment}
+                  </p>
+                  {c.reply && (
+                    <div className="mt-3 rounded-2xl bg-[#ecdccb] px-4 py-3">
+                      <p className="text-sm font-semibold text-brand">Resposta do escritório</p>
+                      <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-brand/90">
+                        {c.reply}
+                      </p>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            !own && <p className="text-[15px] text-brand/75">Seja a primeira pessoa a comentar.</p>
+          )}
+
+          <div ref={listEnd} role="status" className="text-center text-sm text-brand/75">
+            {more === 'loading' && <p className="py-4">Carregando mais comentários…</p>}
+            {comments.length > 0 && next === null && (
+              <p className="border-t border-brand/10 pt-5">Você chegou ao fim dos comentários.</p>
+            )}
+          </div>
+          {more === 'error' && (
+            <p role="alert" className="py-4 text-center text-sm text-brand">
+              Não foi possível carregar mais.{' '}
+              <button type="button" onClick={() => void loadMore()} className="min-h-11 font-semibold underline underline-offset-4">
+                Tentar de novo
+              </button>
+            </p>
+          )}
+        </div>
       </section>
     </>
   );
