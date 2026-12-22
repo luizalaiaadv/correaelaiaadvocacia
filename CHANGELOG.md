@@ -5,6 +5,13 @@ Datas em fuso de São Paulo.
 
 ## 2026-12-22
 
+### Tag Manager
+- `docs/gtm-blog-COMPLETO.json`: tags, acionadores e variaveis do GA4
+  `G-NEYYG9QZWX` e do Google Ads, para importar no GTM-TXXDQV3V.
+- O mesmo arquivo traz o Pixel do Meta: PageView, Contact, Lead e eventos personalizados.
+- O chat envia `typebot_inicio` (primeira resposta) e `lead_typebot` (fim da conversa)
+  ao dataLayer, uma vez por visita e sem as respostas.
+
 ### Artigos do blog: chat, compartilhamento e Instagram
 - Chat flutuante (`article-chat.tsx`): Typebot na pagina inicial do blog e nos artigos da Dra. Luiza Laia;
   WhatsApp com o titulo do artigo nos da Dra. Luiza Correa, porque o bot atual se
