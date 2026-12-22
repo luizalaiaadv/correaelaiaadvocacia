@@ -6,6 +6,8 @@ Datas em fuso de São Paulo.
 ## 2026-12-22
 
 ### Participacao dos leitores nos artigos
+- Blog: no hover, a seta do botao de WhatsApp gira de ↗ para → (nao mais no clique), mesmo com
+  "menos animacao" ligado no aparelho.
 - "Este artigo ajudou voce?" e comentarios no fim de cada artigo, guardados no Supabase.
   O comentario so aparece depois de aprovado em `/dashboard/blog` (com senha; link "Blog"
   no topo do painel), onde tambem da para responder. Guarda so nome e texto.
