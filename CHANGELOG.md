@@ -35,6 +35,8 @@ Datas em fuso de São Paulo.
 - Aprovar um comentario com o campo de resposta vazio publica uma das 5 respostas prontas de
   `lib/blog/auto-replies.ts`.
 - Blog: o botao flutuante e o Typebot em todos os artigos (antes, os da Dra. Correa abriam o WhatsApp).
+- Corrigido: `vercel.json` fazia o navegador guardar por 1 ano ate erro 404 de `/_next/static`, e a pagina
+  quebrava para quem abria o site durante um deploy. A Vercel ja define esse cache sozinha.
 - Exige as tabelas de `docs/BLOG-PARTICIPACAO.md` no Supabase.
 - O cron diario passa a ler o Supabase uma vez por dia, para ele nao pausar.
 
