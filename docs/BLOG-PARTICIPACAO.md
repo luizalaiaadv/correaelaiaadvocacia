@@ -45,3 +45,13 @@ alter table public.article_comments enable row level security;
 O plano grátis pausa o banco após cerca de 7 dias sem uso. O cron diário
 (`/api/push/check-balance`) agora faz uma leitura por dia para evitar isso. Ele só
 roda se `CRON_SECRET` estiver cadastrado na Vercel (ver `PUSH-SALDO.md`).
+
+## Aviso no Telegram a cada comentário
+
+1. No Telegram, abra **@BotFather** (selo azul), mande `/newbot` e siga as perguntas. Ele devolve um **token**.
+2. No `.env.local`, acrescente `TELEGRAM_BOT_TOKEN=` com o token colado depois do `=`. Não mande o token em conversa nenhuma.
+3. Abra o robô criado, toque em **Iniciar** e mande "oi". Para receber em grupo, adicione o robô ao grupo.
+4. Rode `node scripts/telegram-configurar.mjs`. Ele grava o `TELEGRAM_CHAT_ID` e manda um teste.
+5. Na Vercel → **Settings → Environment Variables**, crie `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` e faça um novo deploy.
+
+Se o token vazar, mande `/revoke` ao @BotFather e troque nos dois lugares.

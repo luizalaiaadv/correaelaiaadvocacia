@@ -1,4 +1,6 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
+import { SITE_URL } from '@/lib/blog/utils';
+import { notifyTelegram } from '@/lib/telegram';
 import { addComment, addVote, listApproved } from '@/lib/blog/feedback-store';
 import { getPost } from '@/lib/blog/utils';
 
@@ -57,7 +59,8 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const slug = typeof body?.slug === 'string' ? body.slug : '';
-  if (!body || !getPost(slug)) {
+  const post = getPost(slug);
+  if (!body || !post) {
     return NextResponse.json({ error: 'Artigo invalido.' }, { status: 400 });
   }
 
@@ -83,7 +86,16 @@ export async function POST(request: Request) {
 
   try {
     if (isVote) await addVote(slug, body.helpful as boolean);
-    else await addComment(slug, name, comment);
+    else {
+      await addComment(slug, name, comment);
+      // Depois da resposta: o leitor nao espera pelo Telegram.
+      after(() =>
+        notifyTelegram(`💬 Novo comentário no blog\n\n${name}:\n${comment}\n\nArtigo: ${post.title}`, {
+          label: 'Aprovar ou responder',
+          url: `${SITE_URL}/dashboard/blog`,
+        }),
+      );
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.warn('[api/blog/feedback] banco indisponivel:', error instanceof Error ? error.message : error);
