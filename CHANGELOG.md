@@ -21,6 +21,8 @@ Datas em fuso de São Paulo.
   `TELEGRAM_CHAT_ID`; sem elas, fica desligado). Passo a passo em `docs/BLOG-PARTICIPACAO.md`.
 - O aviso tem os botoes "Aprovar ou responder" e "Ver artigo", e o login aberto por ele
   volta direto para os comentarios.
+- Aba Meta oculta e aba **Blog** ao lado de Google. Para a Meta voltar: `SHOW_META_TAB = true`
+  em `app/_ads/ads-dashboard.tsx`.
 - Exige as tabelas de `docs/BLOG-PARTICIPACAO.md` no Supabase.
 - O cron diario passa a ler o Supabase uma vez por dia, para ele nao pausar.
 

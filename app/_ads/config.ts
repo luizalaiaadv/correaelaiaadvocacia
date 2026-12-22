@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+
 export type PlatformId = 'meta' | 'google';
 
 /**
@@ -155,3 +157,10 @@ export const TABS: Record<AdsTabId, TabConfig> = {
  * o alerta fica VERDE (ok); abaixo, VERMELHO com aviso de recarga.
  */
 export const LOW_BALANCE_BRL = 100;
+
+/** Visual das abas do painel, repetido na pagina do blog para as duas parecerem uma so. */
+export const tabClass = (active: boolean) =>
+  cn(
+    'flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition sm:flex-none',
+    active ? 'bg-accent text-[#0f1020]' : 'text-white/55 hover:text-white',
+  );

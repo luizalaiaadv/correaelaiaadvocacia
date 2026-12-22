@@ -15,8 +15,8 @@ import {
   Facebook,
   LogOut,
   MessageCircle,
-  MessagesSquare,
   MousePointerClick,
+  Newspaper,
   Percent,
   Play,
   RefreshCw,
@@ -38,7 +38,7 @@ import { useClientNow } from '../dashboard/use-client-now';
 import { useScrollFade } from '../dashboard/use-scroll-fade';
 import { useSessionKeepAlive } from '../dashboard/use-session-keepalive';
 import LeadsPanel from '../dashboard/leads-panel';
-import { TABS, type PlatformAccent, type TabConfig, type TabId } from './config';
+import { TABS, tabClass, type PlatformAccent, type TabConfig, type TabId } from './config';
 import BalanceAlert from './balance-alert';
 import {
   adsPeriodRangeLabel,
@@ -66,9 +66,14 @@ const SHOW_TYPEBOT_TAB = false;
  * a logica (TABS['meta-estagio'], KPIs de engajamento) continua pronta.
  */
 const SHOW_ESTAGIO_TAB = false;
+/**
+ * Flag da aba Meta (campanha de trafego). OCULTA a pedido do usuario em 22/12/2026;
+ * troque para `true` e a aba volta como estava, abrindo por padrao.
+ */
+const SHOW_META_TAB = false;
 
 const TAB_ITEMS: { id: TabId; label: string; icon: LucideIcon }[] = [
-  { id: 'meta', label: 'Meta', icon: Facebook },
+  ...(SHOW_META_TAB ? [{ id: 'meta' as const, label: 'Meta', icon: Facebook }] : []),
   { id: 'google', label: 'Google', icon: Chrome },
   ...(SHOW_ESTAGIO_TAB ? [{ id: 'meta-estagio' as const, label: 'Meta Estágio', icon: MessageCircle }] : []),
   ...(SHOW_TYPEBOT_TAB ? [{ id: 'typebot' as const, label: 'Typebot', icon: Bot }] : []),
@@ -78,8 +83,8 @@ export default function AdsDashboard() {
   const router = useRouter();
   // Desliza a sessao em atividade real; sem interacao por 30 min = deslogado.
   useSessionKeepAlive();
-  // Aba escolhida dentro da propria pagina (Meta abre por padrao).
-  const [tab, setTab] = useState<TabId>('meta');
+  // Aba escolhida dentro da propria pagina (a primeira visivel abre por padrao).
+  const [tab, setTab] = useState<TabId>(TAB_ITEMS[0].id);
   const isTypebot = tab === 'typebot';
   // Typebot e a lista de leads (LeadsPanel); Meta/Google sao painel de ads (TABS).
   const config = isTypebot ? null : TABS[tab];
@@ -145,14 +150,6 @@ export default function AdsDashboard() {
                   <span className="hidden sm:inline">Atualizar</span>
                 </button>
               )}
-              <Link
-                href="/dashboard/blog"
-                aria-label="Participação no blog"
-                className="glass-soft flex items-center gap-2 px-3 py-2 text-sm text-white/70 transition hover:text-white"
-              >
-                <MessagesSquare className="size-4" aria-hidden />
-                <span className="hidden sm:inline">Blog</span>
-              </Link>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
@@ -165,27 +162,27 @@ export default function AdsDashboard() {
             </div>
           </div>
 
-          {/* Seletor de aba (Meta/Google; abas Estágio e Typebot entram via flag). */}
-          <div
-            role="tablist"
-            aria-label="Painel"
-            className="glass-panel flex gap-1 rounded-xl p-1"
-          >
-            {TAB_ITEMS.map(({ id, label, icon: Icon }) => (
+          {/* Seletor de aba (Meta, Estágio e Typebot entram via flag). Blog e outra
+              pagina, por isso e link e fica fora do tablist. */}
+          <div className="glass-panel flex gap-1 rounded-xl p-1">
+            <div role="tablist" aria-label="Painel" className="flex flex-1 gap-1 sm:flex-none">
+              {TAB_ITEMS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={cn(
-                  'flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition sm:flex-none',
-                  tab === id ? 'bg-accent text-[#0f1020]' : 'text-white/55 hover:text-white',
-                )}
+                className={tabClass(tab === id)}
               >
                 <Icon className="size-4" aria-hidden />
                 {label}
               </button>
             ))}
+            </div>
+            <Link href="/dashboard/blog" className={tabClass(false)}>
+              <Newspaper className="size-4" aria-hidden />
+              Blog
+            </Link>
           </div>
         </header>
 

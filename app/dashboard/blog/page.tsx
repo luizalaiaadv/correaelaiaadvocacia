@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { Chrome, Newspaper } from 'lucide-react';
+import { tabClass } from '@/app/_ads/config';
 import { type ArticleComment, type VoteCount, listAllComments, voteCount } from '@/lib/blog/feedback-store';
 import { POSTS } from '@/lib/blog/posts';
 import { CommentList } from './comment-list';
@@ -36,11 +37,16 @@ export default async function BlogFeedbackPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-[#16101a]/85 via-[#121016]/80 to-[#0a0910]/90" />
       </div>
 
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <Link href="/dash-ads" className="inline-flex items-center gap-2 text-sm text-white/70 transition hover:text-white">
-          <ArrowLeft className="size-4" aria-hidden /> Voltar ao painel
-        </Link>
-        <h1 className="mt-4 font-display text-3xl text-accent">Participação no blog</h1>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <nav aria-label="Painel" className="glass-panel flex gap-1 rounded-xl p-1">
+          <Link href="/dash-ads" className={tabClass(false)}>
+            <Chrome className="size-4" aria-hidden /> Google
+          </Link>
+          <Link href="/dashboard/blog" aria-current="page" className={tabClass(true)}>
+            <Newspaper className="size-4" aria-hidden /> Blog
+          </Link>
+        </nav>
+        <h1 className="mt-6 font-display text-3xl text-accent">Participação no blog</h1>
 
         {failed ? (
           <p role="alert" className="glass-panel mt-8 p-6 text-sm leading-relaxed text-white/80">
