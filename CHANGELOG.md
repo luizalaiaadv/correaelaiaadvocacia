@@ -5,12 +5,21 @@ Datas em fuso de São Paulo.
 
 ## 2026-12-22
 
+### Participacao dos leitores nos artigos
+- "Este artigo ajudou voce?" e comentarios no fim de cada artigo, guardados no Supabase.
+  O comentario so aparece depois de aprovado em `/dashboard/blog` (com senha; link "Blog"
+  no topo do painel), onde tambem da para responder. Guarda so nome e texto.
+- Com o banco fora do ar, a area some dos artigos.
+- Exige as tabelas de `docs/BLOG-PARTICIPACAO.md` no Supabase.
+- O cron diario passa a ler o Supabase uma vez por dia, para ele nao pausar.
+
 ### Tag Manager
 - `docs/gtm-blog-COMPLETO.json`: tags, acionadores e variaveis do GA4
   `G-NEYYG9QZWX` e do Google Ads, para importar no GTM-TXXDQV3V.
 - O mesmo arquivo traz o Pixel do Meta: PageView, Contact, Lead e eventos personalizados.
 - O chat envia `typebot_inicio` (primeira resposta) e `lead_typebot` (fim da conversa)
   ao dataLayer, uma vez por visita e sem as respostas.
+- Voto e comentario enviam `artigo_voto` e `artigo_comentario` ao dataLayer (sem o texto).
 
 ### Artigos do blog: chat, compartilhamento e Instagram
 - Chat flutuante (`article-chat.tsx`): Typebot na pagina inicial do blog e nos artigos da Dra. Luiza Laia;

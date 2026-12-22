@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   BadgeInfo,
@@ -14,6 +15,7 @@ import {
   Facebook,
   LogOut,
   MessageCircle,
+  MessagesSquare,
   MousePointerClick,
   Percent,
   Play,
@@ -143,6 +145,14 @@ export default function AdsDashboard() {
                   <span className="hidden sm:inline">Atualizar</span>
                 </button>
               )}
+              <Link
+                href="/dashboard/blog"
+                aria-label="Participação no blog"
+                className="glass-soft flex items-center gap-2 px-3 py-2 text-sm text-white/70 transition hover:text-white"
+              >
+                <MessagesSquare className="size-4" aria-hidden />
+                <span className="hidden sm:inline">Blog</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => void handleLogout()}

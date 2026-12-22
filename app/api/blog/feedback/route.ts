@@ -1,0 +1,84 @@
+import { NextResponse } from 'next/server';
+import { addComment, addVote, listApproved } from '@/lib/blog/feedback-store';
+import { getPost } from '@/lib/blog/utils';
+
+export const dynamic = 'force-dynamic';
+
+const MAX_NAME = 60;
+const MIN_COMMENT = 3;
+const MAX_COMMENT = 1000;
+
+// Freio simples contra envio em massa. Fica so na memoria da instancia: o IP
+// nunca e gravado nem registrado em log.
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_PER_WINDOW = 10;
+const hits = new Map<string, { count: number; resetAt: number }>();
+
+function tooMany(ip: string): boolean {
+  const now = Date.now();
+  if (hits.size > 5000) hits.clear();
+  const entry = hits.get(ip);
+  if (!entry || entry.resetAt < now) {
+    hits.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > MAX_PER_WINDOW;
+}
+
+/** Comentarios aprovados do artigo. Se o banco cair, o site esconde a area de participacao. */
+export async function GET(request: Request) {
+  const slug = new URL(request.url).searchParams.get('slug') ?? '';
+  if (!getPost(slug)) return NextResponse.json({ error: 'Artigo invalido.' }, { status: 400 });
+  try {
+    const comments = await listApproved(slug);
+    return NextResponse.json({ comments }, { headers: { 'Cache-Control': 'public, s-maxage=60' } });
+  } catch (error) {
+    console.warn('[api/blog/feedback] banco indisponivel:', error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: 'Comentarios indisponiveis.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  }
+}
+
+/** Rota publica (leitor do blog): recebe um voto OU um comentario. */
+export async function POST(request: Request) {
+  // So aceita envio feito a partir do proprio site.
+  const site = request.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin') {
+    return NextResponse.json({ error: 'Origem nao permitida.' }, { status: 403 });
+  }
+
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const slug = typeof body?.slug === 'string' ? body.slug : '';
+  if (!body || !getPost(slug)) {
+    return NextResponse.json({ error: 'Artigo invalido.' }, { status: 400 });
+  }
+
+  // Campo invisivel para pessoas: se veio preenchido, e robo. Finge sucesso.
+  if (body.website) return NextResponse.json({ ok: true });
+
+  const isVote = typeof body.helpful === 'boolean';
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
+  if (!isVote) {
+    if (name.length < 2 || name.length > MAX_NAME) {
+      return NextResponse.json({ error: 'Nome invalido.' }, { status: 400 });
+    }
+    if (comment.length < MIN_COMMENT || comment.length > MAX_COMMENT) {
+      return NextResponse.json({ error: 'Comentario muito curto ou muito longo.' }, { status: 400 });
+    }
+  }
+
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'desconhecido';
+  if (tooMany(ip)) {
+    return NextResponse.json({ error: 'Muitos envios. Tente novamente mais tarde.' }, { status: 429 });
+  }
+
+  try {
+    if (isVote) await addVote(slug, body.helpful as boolean);
+    else await addComment(slug, name, comment);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.warn('[api/blog/feedback] banco indisponivel:', error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: 'Nao foi possivel registrar agora.' }, { status: 502 });
+  }
+}

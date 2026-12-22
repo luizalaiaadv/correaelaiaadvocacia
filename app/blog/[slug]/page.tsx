@@ -14,6 +14,7 @@ import {
   sortedPosts,
 } from '@/lib/blog/utils';
 import { ArticleChat } from '../_components/article-chat';
+import { ArticleFeedback } from '../_components/article-feedback';
 import { AuthorMark } from '../_components/author-mark';
 import { InstagramCard } from '../_components/instagram-card';
 import { AreaPill, PostCard, PostMeta } from '../_components/post-card';
@@ -139,6 +140,8 @@ export default async function BlogPostPage({ params }: Props) {
             <p className="font-semibold tracking-tight text-brand">Compartilhe este artigo</p>
             <ShareButtons title={post.title} url={url} />
           </div>
+
+          <ArticleFeedback key={post.slug} slug={post.slug} whatsappUrl={whatsappUrl} />
 
           {/* Autora */}
           <section aria-label="Sobre a autora" className="mt-10 flex gap-4 rounded-3xl bg-white p-6 ring-1 ring-brand/[0.06]">

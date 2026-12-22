@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import webpush from 'web-push';
 import { fetchMetaAds } from '@/lib/meta-ads';
 import { fetchGoogleAds } from '@/lib/google-ads';
+import { keepDatabaseAwake } from '@/lib/blog/feedback-store';
 import { deleteSubscription, listSubscriptions } from '@/lib/push-store';
 import { LOW_BALANCE_BRL } from '@/app/_ads/config';
 
@@ -21,6 +22,12 @@ export async function GET(request: Request) {
   if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ error: 'Nao autorizado.' }, { status: 401 });
   }
+
+  // Uma leitura por dia evita a pausa automatica do Supabase gratuito. Falha aqui
+  // nao pode impedir o aviso de saldo.
+  await keepDatabaseAwake().catch((error: unknown) =>
+    console.warn('[cron] Supabase indisponivel:', error instanceof Error ? error.message : error),
+  );
 
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;

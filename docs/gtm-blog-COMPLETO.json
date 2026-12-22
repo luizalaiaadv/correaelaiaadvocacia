@@ -423,7 +423,7 @@
         "accountId": "0",
         "containerId": "0",
         "tagId": "208",
-        "name": "CL - GA4 - artigo_sugestao",
+        "name": "CL - GA4 - artigo_comentario",
         "type": "gaawe",
         "parameter": [
           {
@@ -455,7 +455,7 @@
           {
             "type": "TEMPLATE",
             "key": "eventName",
-            "value": "artigo_sugestao"
+            "value": "artigo_comentario"
           },
           {
             "type": "TEMPLATE",
@@ -903,13 +903,13 @@
         "accountId": "0",
         "containerId": "0",
         "tagId": "227",
-        "name": "CL - Meta - SugestaoArtigo",
+        "name": "CL - Meta - ComentarioArtigo",
         "type": "html",
         "parameter": [
           {
             "type": "TEMPLATE",
             "key": "html",
-            "value": "<script>\nif (window.fbq) {\n  fbq('trackSingleCustom', '{{CL - ID do Pixel Meta}}', 'SugestaoArtigo', {pagina: '{{Page Path}}'});\n}\n</script>"
+            "value": "<script>\nif (window.fbq) {\n  fbq('trackSingleCustom', '{{CL - ID do Pixel Meta}}', 'ComentarioArtigo', {pagina: '{{Page Path}}'});\n}\n</script>"
           },
           {
             "type": "BOOLEAN",
@@ -1166,7 +1166,7 @@
         "accountId": "0",
         "containerId": "0",
         "triggerId": "109",
-        "name": "CL - Evento - artigo_sugestao",
+        "name": "CL - Evento - artigo_comentario",
         "type": "CUSTOM_EVENT",
         "parentFolderId": "3",
         "fingerprint": "1",
@@ -1182,7 +1182,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "artigo_sugestao"
+                "value": "artigo_comentario"
               }
             ]
           }
