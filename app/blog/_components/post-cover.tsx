@@ -7,7 +7,7 @@ import type { Post } from '@/lib/blog/types';
  * imagem generico ("martelo de juiz") enfraquece a marca; entao a capa e um
  * bloco na paleta da editoria com o icone do assunto.
  */
-const ICONS: Record<string, LucideIcon> = {
+export const ICONS: Record<string, LucideIcon> = {
   'rescisao-indireta-quando-o-trabalhador-pode-encerrar-o-contrato': DoorOpen,
   'horas-extras-nao-pagas-como-calcular-e-reaver': Clock3,
   'acidente-de-trabalho-o-que-fazer-e-quais-sao-seus-direitos': HardHat,

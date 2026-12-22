@@ -18,6 +18,10 @@ export const metadata: Metadata = {
     siteName: 'Correa & Laia Advocacia',
     locale: 'pt_BR',
   },
+  // Proprio, senao herda titulo e foto da landing antiga. A imagem vem do
+  // opengraph-image.tsx desta pasta.
+  twitter: { card: 'summary_large_image', title: 'Blog | Correa & Laia Advocacia', description: DESCRIPTION },
+  keywords: ['Direito do Trabalho', 'Direito de Família', 'Inventário', 'Holding familiar', 'Contratos', 'Advogada em Belo Horizonte'],
 };
 
 export default function BlogIndexPage() {

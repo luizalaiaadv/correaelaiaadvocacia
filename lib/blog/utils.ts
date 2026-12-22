@@ -3,10 +3,21 @@ import { POSTS } from './posts';
 
 export const SITE_URL = 'https://www.correaelaiaadvocacia.com';
 
+export const INSTAGRAM = {
+  handle: 'correaelaia.advocacia',
+  url: 'https://www.instagram.com/correaelaia.advocacia',
+};
+
 /** Contato do escritorio (mesmo numero publicado no site). */
 export const WHATSAPP_URL =
   'https://wa.me/5531999471983?text=' +
   encodeURIComponent('Olá! Li um artigo no blog e gostaria de tirar uma dúvida.');
+
+/** Mesmo contato, ja dizendo qual artigo a pessoa leu. */
+export function articleWhatsappUrl(post: Post): string {
+  const text = `Olá! Li o artigo "${post.title}" e gostaria de tirar uma dúvida.`;
+  return `https://wa.me/5531999471983?text=${encodeURIComponent(text)}`;
+}
 
 const WORDS_PER_MINUTE = 200;
 

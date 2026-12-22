@@ -3,6 +3,23 @@
 Registro das mudanças do painel (**correaelaiaadvocacia** — `/dash-ads`).
 Datas em fuso de São Paulo.
 
+## 2026-12-22
+
+### Artigos do blog: chat, compartilhamento e Instagram
+- Chat flutuante (`article-chat.tsx`): Typebot nos artigos da Dra. Luiza Laia;
+  WhatsApp com o titulo do artigo nos da Dra. Luiza Correa, porque o bot atual se
+  apresenta como especializado em causas trabalhistas.
+- Compartilhar no WhatsApp, Facebook, LinkedIn, X e copiar link, no topo e no fim
+  (links simples, sem script das redes).
+- Card do Instagram @correaelaia.advocacia no fim do artigo.
+
+### Blog: metadados e imagens de compartilhamento (OG)
+- Uma imagem 1200x630 para o blog e uma por artigo, geradas no build
+  (`opengraph-image.tsx`, desenho em `app/blog/_components/og-image.tsx`).
+- X/Twitter: `/blog` deixou de herdar titulo e foto da landing antiga; artigos
+  passam a usar a previa grande.
+- Icone da aba, `max-image-preview: large` para o Google e `image` no JSON-LD.
+
 ## 2026-12-21
 
 ### Blog com novo visual (referencia: blog da Verdis Life)

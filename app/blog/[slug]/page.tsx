@@ -7,15 +7,19 @@ import { POSTS } from '@/lib/blog/posts';
 import {
   SITE_URL,
   WHATSAPP_URL,
+  articleWhatsappUrl,
   getPost,
   headings,
   postsByAuthor,
   sortedPosts,
 } from '@/lib/blog/utils';
+import { ArticleChat } from '../_components/article-chat';
 import { AuthorMark } from '../_components/author-mark';
+import { InstagramCard } from '../_components/instagram-card';
 import { AreaPill, PostCard, PostMeta } from '../_components/post-card';
 import { PostBody } from '../_components/post-body';
 import { PostCover } from '../_components/post-cover';
+import { ShareButtons } from '../_components/share-buttons';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -50,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       authors: [author.name],
       tags: post.tags,
     },
-    twitter: { card: 'summary', title: post.title, description: post.description },
+    twitter: { card: 'summary_large_image', title: post.title, description: post.description },
   };
 }
 
@@ -59,6 +63,8 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post) notFound();
 
   const author = AUTHORS[post.author];
+  const url = `${SITE_URL}/blog/${post.slug}`;
+  const whatsappUrl = articleWhatsappUrl(post);
   const toc = headings(post);
   // Ate 3 sugestoes: primeiro da mesma editoria, depois as demais.
   const related = [
@@ -73,6 +79,7 @@ export default async function BlogPostPage({ params }: Props) {
     '@type': 'BlogPosting',
     headline: post.title,
     description: post.description,
+    image: `${SITE_URL}/blog/${post.slug}/opengraph-image`,
     datePublished: post.date,
     dateModified: post.date,
     inLanguage: 'pt-BR',
@@ -105,12 +112,15 @@ export default async function BlogPostPage({ params }: Props) {
         </h1>
         <p className="mt-6 max-w-3xl text-lg leading-relaxed text-brand/65">{post.description}</p>
 
-        <div className="mt-8 flex items-center gap-3">
-          <AuthorMark author={author} size="md" />
-          <div className="text-sm leading-tight">
-            <p className="font-semibold text-brand">{author.name}</p>
-            <p className="mt-1 text-brand/55">{author.role}</p>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <AuthorMark author={author} size="md" />
+            <div className="text-sm leading-tight">
+              <p className="font-semibold text-brand">{author.name}</p>
+              <p className="mt-1 text-brand/55">{author.role}</p>
+            </div>
           </div>
+          <ShareButtons title={post.title} url={url} />
         </div>
 
         <PostCover post={post} large className="mt-10 aspect-[16/9] sm:aspect-[21/9]" />
@@ -125,6 +135,11 @@ export default async function BlogPostPage({ params }: Props) {
             podem mudar e cada situação tem particularidades.
           </p>
 
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-y border-brand/10 py-6">
+            <p className="font-semibold tracking-tight text-brand">Compartilhe este artigo</p>
+            <ShareButtons title={post.title} url={url} />
+          </div>
+
           {/* Autora */}
           <section aria-label="Sobre a autora" className="mt-10 flex gap-4 rounded-3xl bg-white p-6 ring-1 ring-brand/[0.06]">
             <AuthorMark author={author} size="lg" />
@@ -134,6 +149,8 @@ export default async function BlogPostPage({ params }: Props) {
               <p className="mt-2 text-[15px] leading-relaxed text-brand/65">{author.bio}</p>
             </div>
           </section>
+
+          <InstagramCard />
         </div>
 
         <aside className="lg:block">
@@ -192,6 +209,8 @@ export default async function BlogPostPage({ params }: Props) {
           </ul>
         </section>
       )}
+
+      <ArticleChat author={post.author} whatsappUrl={whatsappUrl} />
     </article>
   );
 }

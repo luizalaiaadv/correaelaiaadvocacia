@@ -10,7 +10,13 @@ export const metadata: Metadata = {
     template: '%s | Blog Correa & Laia',
   },
   // O blog e publico e indexavel (o painel /dash-ads e que fica fora do Google).
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    // Libera a imagem grande do artigo nos resultados do Google e no Discover.
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
+  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
 };
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
