@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Check, ExternalLink, EyeOff, Save, Trash2 } from 'lucide-react';
+import { pickAutoReply } from '@/lib/blog/auto-replies';
 import type { ArticleComment } from '@/lib/blog/feedback-store';
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', {
@@ -58,15 +59,16 @@ function CommentItem({
     return failure === null;
   }
 
-  async function update(action: Action, changes: Changes, done: string) {
+  async function update(action: Action, changes: Changes, done: string): Promise<boolean> {
     const ok = await run(action, '/api/blog/moderation', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: c.id, ...changes }),
     });
-    if (!ok) return;
+    if (!ok) return false;
     onChange(changes);
     setNotice(done);
+    return true;
   }
 
   function saveReply() {
@@ -78,17 +80,17 @@ function CommentItem({
     void update('reply', { reply: text }, done);
   }
 
-  function toggleVisibility() {
+  async function toggleVisibility() {
     if (c.approved) {
-      void update('visibility', { approved: false }, 'Comentário fora do site.');
-    } else {
-      // Leva junto a resposta digitada, para ela nao se perder.
-      void update(
-        'visibility',
-        unsaved ? { approved: true, reply: text } : { approved: true },
-        'Comentário aprovado. Já aparece no artigo.',
-      );
+      await update('visibility', { approved: false }, 'Comentário fora do site.');
+      return;
     }
+    // Leva junto a resposta digitada; com o campo vazio, vai uma das respostas prontas.
+    const sent = text || pickAutoReply();
+    const done = text
+      ? 'Comentário aprovado. Já aparece no artigo.'
+      : 'Comentário aprovado com resposta automática. Se quiser, edite o texto e salve.';
+    if (await update('visibility', { approved: true, reply: sent }, done)) setReply(sent);
   }
 
   async function remove() {
@@ -126,7 +128,9 @@ function CommentItem({
         }}
         maxLength={1000}
         rows={2}
-        placeholder="Resposta do escritório (opcional)"
+        placeholder={
+          c.approved ? 'Resposta do escritório (opcional)' : 'Escreva a resposta ou deixe vazio para enviar uma automática'
+        }
         className="mt-3 w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-base text-white outline-none placeholder:text-white/50 focus:border-accent"
       />
 
@@ -142,7 +146,7 @@ function CommentItem({
         </div>
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" disabled={busy !== null} onClick={toggleVisibility} className={c.approved ? PLAIN : STRONG}>
+          <button type="button" disabled={busy !== null} onClick={() => void toggleVisibility()} className={c.approved ? PLAIN : STRONG}>
             {c.approved ? <EyeOff className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
             {busy === 'visibility' ? 'Salvando…' : c.approved ? 'Tirar do site' : 'Aprovar'}
           </button>

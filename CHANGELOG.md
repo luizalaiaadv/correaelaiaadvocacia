@@ -31,6 +31,10 @@ Datas em fuso de São Paulo.
   O botao Atualizar agora ignora o cache, e o painel aberto avisa quando sai uma versao nova.
 - Saldo do Google Ads tambem no Telegram: amarelo abaixo de R$ 200, vermelho abaixo de R$ 100, na
   checagem diaria das 9h (`?teste=1` manda o saldo atual).
+- Blog: a seta do botao "Conversar no WhatsApp" tem movimento e gira 90 graus no clique.
+- Aprovar um comentario com o campo de resposta vazio publica uma das 5 respostas prontas de
+  `lib/blog/auto-replies.ts`.
+- Blog: o botao flutuante e o Typebot em todos os artigos (antes, os da Dra. Correa abriam o WhatsApp).
 - Exige as tabelas de `docs/BLOG-PARTICIPACAO.md` no Supabase.
 - O cron diario passa a ler o Supabase uma vez por dia, para ele nao pausar.
 

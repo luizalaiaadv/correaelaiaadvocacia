@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { AUTHORS } from '@/lib/blog/authors';
 import { POSTS } from '@/lib/blog/posts';
 import {
@@ -13,7 +13,7 @@ import {
   postsByAuthor,
   sortedPosts,
 } from '@/lib/blog/utils';
-import { ArticleChat } from '../_components/article-chat';
+import { TypebotChat } from '../_components/article-chat';
 import { ArticleFeedback } from '../_components/article-feedback';
 import { AuthorMark } from '../_components/author-mark';
 import { InstagramCard } from '../_components/instagram-card';
@@ -21,6 +21,7 @@ import { AreaPill, PostCard, PostMeta } from '../_components/post-card';
 import { PostBody } from '../_components/post-body';
 import { PostCover } from '../_components/post-cover';
 import { ShareButtons } from '../_components/share-buttons';
+import { WhatsappButton } from '../_components/whatsapp-button';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -167,17 +168,7 @@ export default async function BlogPostPage({ params }: Props) {
               <p className="mt-3 text-sm leading-relaxed text-accent/70">
                 Atendimento online ou presencial, em Belo Horizonte.
               </p>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-6 inline-flex items-center gap-3 rounded-full bg-[#ecdccb] py-2 pr-2 pl-5 text-sm font-semibold text-brand transition hover:bg-white"
-              >
-                Conversar no WhatsApp
-                <span className="flex size-8 items-center justify-center rounded-full bg-brand text-accent">
-                  <ArrowUpRight className="size-4" aria-hidden />
-                </span>
-              </a>
+              <WhatsappButton href={WHATSAPP_URL} />
             </section>
 
             {toc.length > 0 && (
@@ -213,7 +204,7 @@ export default async function BlogPostPage({ params }: Props) {
         </section>
       )}
 
-      <ArticleChat author={post.author} whatsappUrl={whatsappUrl} />
+      <TypebotChat />
     </article>
   );
 }

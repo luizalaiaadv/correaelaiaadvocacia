@@ -115,8 +115,25 @@
   animation: modal-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Seta do botao de WhatsApp do blog: um toque leve a cada 2,4s. */
+@keyframes arrow-nudge {
+  0%,
+  60%,
+  100% {
+    transform: translate(0, 0);
+  }
+  80% {
+    transform: translate(3px, -3px);
+  }
+}
+
+.animate-arrow-nudge {
+  animation: arrow-nudge 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
+  .animate-arrow-nudge,
   .animate-modal-in {
     animation: none;
   }

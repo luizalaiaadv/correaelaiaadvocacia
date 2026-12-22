@@ -1,8 +1,6 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import type { AuthorId } from '@/lib/blog/types';
-import { WhatsAppIcon } from './brand-icons';
 
 const Bubble = dynamic(() => import('@typebot.io/react').then((m) => m.Bubble), { ssr: false });
 
@@ -25,41 +23,15 @@ function trackOnce(event: 'typebot_inicio' | 'lead_typebot') {
   dataLayer.push({ event });
 }
 
-/** Typebot do escritorio em botao flutuante (pagina inicial do blog e artigos). */
-export function TypebotChat({ typebot = OFFICE_TYPEBOT }: { typebot?: string }) {
+/** Typebot do escritorio em botao flutuante, na pagina inicial do blog e em todos os artigos. */
+export function TypebotChat() {
   return (
     <Bubble
-      typebot={typebot}
+      typebot={OFFICE_TYPEBOT}
       apiHost="https://typebot.io"
       theme={{ button: { backgroundColor: '#644836', size: 'large' } }}
       onAnswer={() => trackOnce('typebot_inicio')}
       onEnd={() => trackOnce('lead_typebot')}
     />
-  );
-}
-
-/**
- * Chat flutuante do artigo. O Typebot do escritorio se apresenta como
- * "especializado em causas trabalhistas", entao so entra nos artigos da Dra.
- * Luiza Laia; os da Dra. Luiza Correa abrem conversa no WhatsApp com o tema.
- * Se um dia houver um bot de Familia/Patrimonio, basta incluir aqui.
- */
-const TYPEBOTS: Partial<Record<AuthorId, string>> = { 'luiza-laia': OFFICE_TYPEBOT };
-
-export function ArticleChat({ author, whatsappUrl }: { author: AuthorId; whatsappUrl: string }) {
-  const typebot = TYPEBOTS[author];
-
-  if (typebot) return <TypebotChat typebot={typebot} />;
-
-  return (
-    <a
-      href={whatsappUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Conversar com o escritório no WhatsApp"
-      className="fixed right-5 bottom-5 z-40 flex size-16 items-center justify-center rounded-full bg-brand text-accent shadow-lg shadow-brand/30 transition hover:scale-105 hover:bg-primary"
-    >
-      <WhatsAppIcon className="size-8" />
-    </a>
   );
 }
