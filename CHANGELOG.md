@@ -3,6 +3,42 @@
 Registro das mudanças do painel (**correaelaiaadvocacia** — `/dash-ads`).
 Datas em fuso de São Paulo.
 
+## 2026-12-21
+
+### Relatorio mensal de Google Ads (Dra. Luiza Laia)
+- `scripts/relatorio-google-ads.mjs` gera um relatorio **estatico** do mes fechado
+  (HTML + PDF) com o mesmo visual da aba Google do painel: resumo, saldo da conta,
+  7 metricas com explicacao e variacao vs. mes anterior, investimento por dia e
+  campanhas do mes.
+- Uso: `node scripts/relatorio-google-ads.mjs` (mes anterior) ou `--mes AAAA-MM`.
+  Saida em `relatorios/` (gitignored: dados da cliente).
+- Agendado para todo **dia 1 as 9h** (tarefa local do Claude): gera e entrega ao
+  gestor, que encaminha a cliente.
+
+### Raiz do site agora leva ao blog
+- `correaelaiaadvocacia.com` deixou de redirecionar para o painel e passou a levar
+  para `/blog` (307, em `next.config.ts`). O painel continua em `/dash-ads`.
+
+### Novo: blog (`/blog`)
+- Rota publica e indexavel, com cara de "caderno juridico": uma editoria por advogada,
+  lado a lado.
+  - **Direito do Trabalho — Dra. Luiza Laia:** rescisao indireta, horas extras nao
+    pagas, acidente de trabalho.
+  - **Familia, Sucessoes e Patrimonio — Dra. Luiza Correa:** inventario (cartorio x
+    Justica), holding familiar, clausulas essenciais de contrato.
+- Cada artigo (`/blog/[slug]`) e gerado estaticamente, com indice "Neste artigo",
+  bloco da autora, aviso de conteudo informativo, contato sobrio por WhatsApp e
+  "Mais da autora". SEO: canonical proprio por pagina (o do layout raiz apontaria para
+  a home), Open Graph de artigo e JSON-LD `BlogPosting`.
+- Novos `app/sitemap.ts` (so o blog) e `app/robots.ts` (libera o blog; bloqueia
+  `/dash-ads`, `/dashboard` e `/api/`).
+- **Para publicar um artigo novo:** acrescentar um objeto em `lib/blog/posts.ts`. O
+  corpo e uma lista de blocos tipados (paragrafo, titulo, lista, destaque), sem
+  Markdown nem dependencia nova; `**texto**` vira negrito. Pagina, indice e sitemap se
+  atualizam no proximo build.
+- Textos dentro do Provimento 205/2021 da OAB (informativos, sem promessa de
+  resultado nem preco). **Precisam de revisao das advogadas antes do deploy.**
+
 ## 2026-09-30
 
 ### Aba Meta — campanha trocada para a nova FGTS

@@ -64,11 +64,10 @@ const config: NextConfig = {
   },
   async redirects() {
     return [
-      // A raiz passa a levar ao painel. Os anuncios vao para o Instagram/Facebook
-      // e para o link proprio do Typebot, entao a landing nao e mais o destino
-      // do trafego. Redirect temporario (307) — reversivel se um dia a landing
-      // publica voltar a ser necessaria.
-      { source: '/', destination: '/dash-ads', permanent: false },
+      // A raiz leva ao blog (conteudo publico). O painel continua em /dash-ads,
+      // mas deixou de ser a porta de entrada do site. Temporario (307) para poder
+      // mudar o destino da raiz no futuro sem cache permanente nos navegadores.
+      { source: '/', destination: '/blog', permanent: false },
       // Rotas antigas -> painel unico, para links/marcadores existentes.
       { source: '/dash-meta', destination: '/dash-ads', permanent: false },
       { source: '/dash-google', destination: '/dash-ads', permanent: false },
