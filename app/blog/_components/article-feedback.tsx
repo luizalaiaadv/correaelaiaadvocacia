@@ -202,7 +202,15 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
             <label htmlFor="nome" className="text-sm font-semibold text-brand">
               Seu nome
             </label>
-            <input id="nome" name="nome" type="text" autoComplete="given-name" maxLength={60} className={`mt-2 ${FIELD}`} />
+            <input
+              id="nome"
+              name="nome"
+              type="text"
+              aria-label="Seu nome"
+              autoComplete="given-name"
+              maxLength={60}
+              className={`mt-2 ${FIELD}`}
+            />
             <label htmlFor="comentario" className="mt-4 block text-sm font-semibold text-brand">
               Seu comentário
             </label>

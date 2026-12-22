@@ -5,11 +5,12 @@ import imgLogo from '@/public/logo.webp';
 import { AUTHOR_ORDER, AUTHORS } from '@/lib/blog/authors';
 import { WHATSAPP_URL } from '@/lib/blog/utils';
 
-/** Cabecalho flutuante em pilula: logo, editorias e contato. */
+/** Cabecalho flutuante em pilula, com efeito de vidro: logo, editorias e contato. */
 export function BlogHeader() {
   return (
     <header className="sticky top-3 z-40 px-3 sm:top-4 sm:px-6">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-full bg-white/85 py-2 pr-2 pl-5 shadow-[0_10px_30px_-12px_rgba(100,72,54,0.25)] ring-1 ring-brand/[0.08] backdrop-blur-md">
+      {/* Vidro: fundo translucido + desfoque do que passa por tras + borda clara e brilho no topo. */}
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-full border border-white/70 bg-white/55 py-2 pr-2 pl-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_30px_-12px_rgba(100,72,54,0.3)] ring-1 ring-brand/[0.06] backdrop-blur-xl backdrop-saturate-150">
         <Link href="/blog" className="flex items-center" aria-label="Blog Correa & Laia — início">
           <Image src={imgLogo} alt="Correa & Laia Advocacia" priority style={{ width: '58px', height: 'auto' }} />
         </Link>
