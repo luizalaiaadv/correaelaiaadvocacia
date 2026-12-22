@@ -1,20 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChevronRight, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { AUTHORS } from '@/lib/blog/authors';
 import { POSTS } from '@/lib/blog/posts';
 import {
   SITE_URL,
   WHATSAPP_URL,
-  formatDate,
   getPost,
   headings,
   postsByAuthor,
-  readingMinutes,
+  sortedPosts,
 } from '@/lib/blog/utils';
-import { AUTHOR_TONE, AuthorMark } from '../_components/author-mark';
+import { AuthorMark } from '../_components/author-mark';
+import { AreaPill, PostCard, PostMeta } from '../_components/post-card';
 import { PostBody } from '../_components/post-body';
+import { PostCover } from '../_components/post-cover';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -58,10 +59,14 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post) notFound();
 
   const author = AUTHORS[post.author];
-  const tone = AUTHOR_TONE[post.author];
   const toc = headings(post);
-  const minutes = readingMinutes(post);
-  const related = postsByAuthor(post.author).filter((p) => p.slug !== post.slug);
+  // Ate 3 sugestoes: primeiro da mesma editoria, depois as demais.
+  const related = [
+    ...postsByAuthor(post.author),
+    ...sortedPosts().filter((p) => p.author !== post.author),
+  ]
+    .filter((p) => p.slug !== post.slug)
+    .slice(0, 3);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -85,85 +90,83 @@ export default async function BlogPostPage({ params }: Props) {
     <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <header className="border-b border-brand/10">
-        <div className="mx-auto max-w-6xl px-4 pt-10 pb-10 sm:px-6">
-          <nav aria-label="Navegação estrutural" className="flex items-center gap-1.5 text-xs text-brand/55">
-            <Link href="/blog" className="transition hover:text-primary">
-              Blog
-            </Link>
-            <ChevronRight className="size-3" aria-hidden />
-            <Link href={`/blog#${author.anchor}`} className="transition hover:text-primary">
-              {author.area}
-            </Link>
-          </nav>
+      <header className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-16">
+        <Link href="/blog" className="inline-flex items-center gap-2 text-sm text-brand/60 transition hover:text-primary">
+          <ArrowLeft className="size-4" aria-hidden />
+          Blog
+        </Link>
 
-          <div className="max-w-3xl">
-            <div className={`mt-8 h-1 w-12 ${tone.rule}`} aria-hidden />
-            <h1 className="mt-5 text-3xl leading-[1.15] font-semibold text-brand sm:text-4xl">{post.title}</h1>
-            <p className="mt-5 text-lg leading-relaxed text-brand/70">{post.description}</p>
+        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <AreaPill post={post} />
+          <PostMeta post={post} />
+        </div>
+        <h1 className="mt-6 max-w-4xl font-sans text-4xl leading-[1.08] font-semibold tracking-[-0.03em] text-brand sm:text-5xl">
+          {post.title}
+        </h1>
+        <p className="mt-6 max-w-3xl text-lg leading-relaxed text-brand/65">{post.description}</p>
 
-            <div className="mt-8 flex items-center gap-3">
-              <AuthorMark author={author} size="md" />
-              <div className="text-sm">
-                <p className="font-semibold text-brand">{author.name}</p>
-                <p className="text-brand/55">
-                  <time dateTime={post.date}>{formatDate(post.date)}</time> · {minutes} min de leitura
-                </p>
-              </div>
-            </div>
+        <div className="mt-8 flex items-center gap-3">
+          <AuthorMark author={author} size="md" />
+          <div className="text-sm leading-tight">
+            <p className="font-semibold text-brand">{author.name}</p>
+            <p className="mt-1 text-brand/55">{author.role}</p>
           </div>
         </div>
+
+        <PostCover post={post} large className="mt-10 aspect-[16/9] sm:aspect-[21/9]" />
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div className="mx-auto grid max-w-6xl gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="max-w-[68ch]">
           <PostBody blocks={post.body} />
 
-          <p className="mt-12 rounded-lg border border-brand/10 bg-white px-5 py-4 text-sm leading-relaxed text-brand/60">
+          <p className="mt-12 rounded-2xl bg-white px-5 py-4 text-sm leading-relaxed text-brand/60 ring-1 ring-brand/[0.06]">
             Este conteúdo é informativo e não substitui a análise individual do seu caso. As regras
             podem mudar e cada situação tem particularidades.
           </p>
 
           {/* Autora */}
-          <section aria-label="Sobre a autora" className="mt-10 flex gap-4 border-t border-brand/10 pt-8">
+          <section aria-label="Sobre a autora" className="mt-10 flex gap-4 rounded-3xl bg-white p-6 ring-1 ring-brand/[0.06]">
             <AuthorMark author={author} size="lg" />
             <div>
-              <p className="text-[11px] font-semibold tracking-[0.2em] text-secondary uppercase">Escrito por</p>
-              <p className="mt-1 font-display text-lg font-semibold text-brand">{author.name}</p>
-              <p className="mt-2 text-[15px] leading-relaxed text-brand/70">{author.bio}</p>
+              <p className="text-[13px] font-medium text-secondary">Escrito por</p>
+              <p className="mt-1 font-sans text-lg font-semibold tracking-tight text-brand">{author.name}</p>
+              <p className="mt-2 text-[15px] leading-relaxed text-brand/65">{author.bio}</p>
             </div>
-          </section>
-
-          {/* Contato: sóbrio, sem promessa de resultado (Provimento 205/2021). */}
-          <section className="mt-10 rounded-2xl bg-brand px-6 py-8 text-accent sm:px-8">
-            <h2 className="text-xl leading-snug font-semibold">Ficou com alguma dúvida sobre o seu caso?</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-accent/80">
-              Converse com o escritório. Atendimento online ou presencial, em Belo Horizonte.
-            </p>
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-brand transition hover:bg-white"
-            >
-              <MessageCircle className="size-4" aria-hidden />
-              Falar com o escritório
-            </a>
           </section>
         </div>
 
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-8">
+        <aside className="lg:block">
+          <div className="space-y-6 lg:sticky lg:top-28">
+            {/* Contato: sobrio, sem promessa de resultado (Provimento 205/2021). */}
+            <section className="rounded-[28px] bg-brand p-7 text-accent">
+              <p className="text-[13px] text-accent/60">Fale com o escritório</p>
+              <h2 className="mt-3 font-sans text-2xl leading-snug font-semibold tracking-tight">
+                Ficou com alguma dúvida sobre o seu caso?
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-accent/70">
+                Atendimento online ou presencial, em Belo Horizonte.
+              </p>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex items-center gap-3 rounded-full bg-[#ecdccb] py-2 pr-2 pl-5 text-sm font-semibold text-brand transition hover:bg-white"
+              >
+                Conversar no WhatsApp
+                <span className="flex size-8 items-center justify-center rounded-full bg-brand text-accent">
+                  <ArrowUpRight className="size-4" aria-hidden />
+                </span>
+              </a>
+            </section>
+
             {toc.length > 0 && (
-              <nav aria-label="Neste artigo">
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-secondary uppercase">Neste artigo</p>
-                <ol className="mt-4 space-y-2.5 border-l border-brand/15">
+              <nav aria-label="Neste artigo" className="hidden rounded-[28px] bg-white p-7 ring-1 ring-brand/[0.06] lg:block">
+                <p className="text-[13px] font-medium text-secondary">Neste artigo</p>
+                <ol className="mt-4 space-y-3">
                   {toc.map((item) => (
                     <li key={item.id}>
-                      <a
-                        href={`#${item.id}`}
-                        className="-ml-px block border-l-2 border-transparent pl-4 text-sm leading-snug text-brand/65 transition hover:border-primary hover:text-primary"
-                      >
+                      <a href={`#${item.id}`} className="block text-sm leading-snug text-brand/65 transition hover:text-primary">
                         {item.text}
                       </a>
                     </li>
@@ -176,24 +179,17 @@ export default async function BlogPostPage({ params }: Props) {
       </div>
 
       {related.length > 0 && (
-        <section aria-labelledby="leia-tambem" className="border-t border-brand/10 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-            <h2 id="leia-tambem" className="text-xl font-semibold text-brand">
-              Mais de {author.name}
-            </h2>
-            <ul className="mt-6 grid gap-px overflow-hidden rounded-xl border border-brand/10 bg-brand/10 md:grid-cols-2">
-              {related.map((p) => (
-                <li key={p.slug} className="bg-white">
-                  <Link href={`/blog/${p.slug}`} className="group block h-full p-6">
-                    <p className="font-sans text-base leading-snug font-semibold text-brand transition group-hover:text-primary">
-                      {p.title}
-                    </p>
-                    <p className="mt-2 text-xs text-brand/50">{readingMinutes(p)} min de leitura</p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <section aria-labelledby="continue-lendo" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+          <h2 id="continue-lendo" className="font-sans text-3xl font-semibold tracking-tight text-brand">
+            Continue lendo
+          </h2>
+          <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((p) => (
+              <li key={p.slug}>
+                <PostCard post={p} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </article>

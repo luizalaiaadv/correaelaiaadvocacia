@@ -49,6 +49,18 @@ export function formatDate(date: string): string {
   return dateFormatter.format(new Date(`${date}T12:00:00Z`));
 }
 
+const shortDateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Data curta para cards ("21 de dez. de 2026"), deterministica como formatDate. */
+export function formatDateShort(date: string): string {
+  return shortDateFormatter.format(new Date(`${date}T12:00:00Z`));
+}
+
 /** Mais recentes primeiro; empate mantem a ordem do arquivo de posts. */
 export function sortedPosts(): Post[] {
   return POSTS.map((post, index) => ({ post, index }))

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col selection:bg-primary/20 selection:text-brand">
+    <div className="flex min-h-screen flex-col bg-[#f7f3ef] selection:bg-primary/20 selection:text-brand">
       <BlogHeader />
       <main className="flex-1">{children}</main>
       <Footer />

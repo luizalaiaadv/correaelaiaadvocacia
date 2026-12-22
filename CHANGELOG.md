@@ -5,6 +5,14 @@ Datas em fuso de São Paulo.
 
 ## 2026-12-21
 
+### Blog com novo visual (referencia: blog da Verdis Life)
+- Cabecalho flutuante em pilula, titulo grande com descricao ao lado, filtros por
+  editoria (`?editoria=`) com busca, artigo em destaque e grade de cards.
+- Capas desenhadas por artigo (`app/blog/_components/post-cover.tsx`): bloco na cor
+  da editoria com o icone do assunto, sem foto de banco de imagem.
+- Artigo: pilula da editoria, titulo grande, capa larga, card de contato fixo na
+  lateral, indice e "Continue lendo" em cards. SEO (canonical, JSON-LD) mantido.
+
 ### Relatorio mensal de Google Ads (Dra. Luiza Laia)
 - `scripts/relatorio-google-ads.mjs` gera um relatorio **estatico** do mes fechado
   (HTML + PDF) com o mesmo visual da aba Google do painel: resumo, saldo da conta,

@@ -41,7 +41,7 @@ export function PostBody({ blocks }: { blocks: Block[] }) {
               <h2
                 key={i}
                 id={slugify(block.text)}
-                className="mt-12 scroll-mt-24 border-t border-brand/10 pt-8 text-2xl leading-snug font-semibold text-brand"
+                className="mt-12 scroll-mt-28 font-sans text-2xl leading-snug font-semibold tracking-tight text-brand"
               >
                 {block.text}
               </h2>
