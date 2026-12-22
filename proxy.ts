@@ -4,6 +4,9 @@ import { SESSION_COOKIE, verifySession } from './lib/dashboard-auth';
 const LOGIN_PATH = '/dash-ads/login';
 // Painel de anuncios: uma rota so, com seletor Meta/Google dentro.
 const HOME_PATH = '/dash-ads';
+// Unica pagina para onde o login volta (link do aviso no Telegram). Destino fixo, e
+// nao uma URL recebida, para ninguem usar o login para mandar a pessoa a outro site.
+const BLOG_PATH = '/dashboard/blog';
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -21,7 +24,8 @@ export async function proxy(request: NextRequest) {
 
   if (pathname === LOGIN_PATH) {
     if (isAuthenticated) {
-      return NextResponse.redirect(new URL(HOME_PATH, request.url));
+      const back = request.nextUrl.searchParams.get('volta') === 'blog';
+      return NextResponse.redirect(new URL(back ? BLOG_PATH : HOME_PATH, request.url));
     }
     return NextResponse.next();
   }
@@ -32,7 +36,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: 'Nao autorizado.' }, { status: 401 });
   }
 
-  return NextResponse.redirect(new URL(LOGIN_PATH, request.url));
+  const login = new URL(LOGIN_PATH, request.url);
+  if (pathname === BLOG_PATH) login.searchParams.set('volta', 'blog');
+  return NextResponse.redirect(login);
 }
 
 export const config = {

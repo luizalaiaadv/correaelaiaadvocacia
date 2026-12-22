@@ -4,7 +4,7 @@
  * Nunca lanca erro: um aviso que falha nao pode atrapalhar o leitor.
  * Configuracao em docs/BLOG-PARTICIPACAO.md.
  */
-export async function notifyTelegram(text: string, button: { label: string; url: string }): Promise<void> {
+export async function notifyTelegram(text: string, buttons: { text: string; url: string }[]): Promise<void> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chatId) return;
@@ -17,7 +17,7 @@ export async function notifyTelegram(text: string, button: { label: string; url:
         chat_id: chatId,
         text,
         link_preview_options: { is_disabled: true },
-        reply_markup: { inline_keyboard: [[{ text: button.label, url: button.url }]] },
+        reply_markup: { inline_keyboard: buttons.map((button) => [button]) },
       }),
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),

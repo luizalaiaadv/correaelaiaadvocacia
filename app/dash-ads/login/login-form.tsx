@@ -30,8 +30,9 @@ export default function LoginForm() {
         return;
       }
 
-      // Entra pelo painel de anuncios (seletor Meta/Google dentro).
-      router.replace('/dash-ads');
+      // Quem veio do link do Telegram volta para os comentarios; os demais, para os anuncios.
+      const back = new URLSearchParams(window.location.search).get('volta') === 'blog';
+      router.replace(back ? '/dashboard/blog' : '/dash-ads');
       router.refresh();
     } catch {
       setError('Falha de conexao. Tente novamente.');

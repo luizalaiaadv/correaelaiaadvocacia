@@ -84,6 +84,12 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
     return () => controller.abort();
   }, [slug, storageKey]);
 
+  // Link com #comentarios: a area so existe depois da busca, entao rola aqui.
+  const ready = comments !== null;
+  useEffect(() => {
+    if (ready && window.location.hash === '#comentarios') document.getElementById('comentarios')?.scrollIntoView();
+  }, [ready]);
+
   const loadMore = useCallback(async () => {
     if (next === null) return;
     setMore('loading');
@@ -182,7 +188,7 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
       </section>
 
       <section aria-labelledby="comentarios" className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-brand/[0.06] sm:p-8">
-        <h2 id="comentarios" className="font-sans text-xl font-semibold tracking-tight text-brand">
+        <h2 id="comentarios" className="scroll-mt-32 font-sans text-xl font-semibold tracking-tight text-brand">
           Comentários{total > 0 && ` (${total})`}
         </h2>
 

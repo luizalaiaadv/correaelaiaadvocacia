@@ -19,6 +19,8 @@ Datas em fuso de São Paulo.
   Components do Next nao foi ligado, porque exigiria mudar todas as rotas do painel.
 - Aviso no Telegram a cada comentario novo, com link para o painel (`TELEGRAM_BOT_TOKEN` e
   `TELEGRAM_CHAT_ID`; sem elas, fica desligado). Passo a passo em `docs/BLOG-PARTICIPACAO.md`.
+- O aviso tem os botoes "Aprovar ou responder" e "Ver artigo", e o login aberto por ele
+  volta direto para os comentarios.
 - Exige as tabelas de `docs/BLOG-PARTICIPACAO.md` no Supabase.
 - O cron diario passa a ler o Supabase uma vez por dia, para ele nao pausar.
 

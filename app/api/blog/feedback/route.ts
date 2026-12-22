@@ -90,10 +90,10 @@ export async function POST(request: Request) {
       await addComment(slug, name, comment);
       // Depois da resposta: o leitor nao espera pelo Telegram.
       after(() =>
-        notifyTelegram(`💬 Novo comentário no blog\n\n${name}:\n${comment}\n\nArtigo: ${post.title}`, {
-          label: 'Aprovar ou responder',
-          url: `${SITE_URL}/dashboard/blog`,
-        }),
+        notifyTelegram(`💬 Novo comentário no blog\n\n${name}:\n${comment}\n\nArtigo: ${post.title}`, [
+          { text: 'Aprovar ou responder', url: `${SITE_URL}/dashboard/blog` },
+          { text: 'Ver artigo', url: `${SITE_URL}/blog/${slug}#comentarios` },
+        ]),
       );
     }
     return NextResponse.json({ ok: true });
