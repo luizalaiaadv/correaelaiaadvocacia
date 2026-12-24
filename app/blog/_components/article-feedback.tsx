@@ -207,6 +207,7 @@ export function ArticleFeedback({ slug, whatsappUrl }: { slug: string; whatsappU
               name="nome"
               type="text"
               aria-label="Seu nome"
+              placeholder="Como quer aparecer nos comentários?"
               autoComplete="given-name"
               maxLength={60}
               className={`mt-2 ${FIELD}`}
